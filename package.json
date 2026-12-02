@@ -1,0 +1,10 @@
+{
+  "name": "nahca",
+  "private": true,
+  "description": "NAHCA monorepo. Hosts that run npm at the repo root choose an app with the APP_TARGET environment variable (api or web); see scripts/app.js.",
+  "scripts": {
+    "postinstall": "node scripts/app.js install",
+    "build": "node scripts/app.js build",
+    "start": "node scripts/app.js start"
+  }
+}
