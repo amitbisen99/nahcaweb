@@ -8,9 +8,14 @@
 //                    migrations first)
 const { spawnSync, spawn } = require("child_process");
 const path = require("path");
+const fs = require("fs");
 
-const target = (process.env.APP_TARGET || "").trim().toLowerCase();
 const step = process.argv[2];
+// The app can be named on the command line ("node scripts/app.js build api") or,
+// failing that, by the APP_TARGET environment variable. A host that only passes
+// secrets to the running app (not to the build) can use the command-line form
+// through the build:api / build:web / start:api / start:web npm scripts.
+const target = (process.argv[3] || process.env.APP_TARGET || "").trim().toLowerCase();
 
 if (!["api", "web"].includes(target)) {
   // A plain `npm install` at the root with no target (a developer's machine)
@@ -19,7 +24,14 @@ if (!["api", "web"].includes(target)) {
     console.log('APP_TARGET is not set ("api" or "web"); skipping app install.');
     process.exit(0);
   }
-  console.error('Set the APP_TARGET environment variable to "api" or "web".');
+  console.error('Could not tell which app to run. Set APP_TARGET to "api" or "web", or use the build:api / build:web scripts.');
+  // Names only, never values: what does this step actually see?
+  const raw = process.env.APP_TARGET;
+  console.error(`APP_TARGET: ${raw === undefined ? "not present" : `present, ${raw.length} characters`}`);
+  for (const name of ["DATABASE_URL", "JWT_SECRET", "WEB_ORIGIN", "NEXT_PUBLIC_API_URL", "AUTH_SECRET", "NODE_ENV"]) {
+    console.error(`  ${name}: ${process.env[name] === undefined ? "not present" : "present"}`);
+  }
+  console.error("  other variables containing APP or TARGET:", Object.keys(process.env).filter((k) => /APP|TARGET/i.test(k)).join(", ") || "none");
   process.exit(1);
 }
 
@@ -36,6 +48,9 @@ if (step === "install") {
   // would be skipped when the host sets NODE_ENV=production.
   run("npm install --include=dev");
 } else if (step === "build") {
+  // The install step may not have known the target (see above); make sure the
+  // app's packages are there before building.
+  if (!fs.existsSync(path.join(cwd, "node_modules"))) run("npm install --include=dev");
   if (target === "api") run("npx prisma generate && npm run build");
   else run("npm run build");
 } else if (step === "start") {

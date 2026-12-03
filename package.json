@@ -5,6 +5,10 @@
   "scripts": {
     "postinstall": "node scripts/app.js install",
     "build": "node scripts/app.js build",
-    "start": "node scripts/app.js start"
+    "start": "node scripts/app.js start",
+    "build:api": "node scripts/app.js build api",
+    "build:web": "node scripts/app.js build web",
+    "start:api": "node scripts/app.js start api",
+    "start:web": "node scripts/app.js start web"
   }
 }
