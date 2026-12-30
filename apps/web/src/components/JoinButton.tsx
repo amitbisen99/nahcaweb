@@ -30,9 +30,9 @@ function discountedPriceCents(baseCents: number, coupon: AppliedCoupon | null): 
   return Math.max(0, Math.round(baseCents * (1 - coupon.discountValue / 100)));
 }
 
-// Not logged in -> off to the registration/payment form. Already a member,
-// free event/webinar -> one click, instant, no payment. Already a member,
-// paid -> a small "have a coupon?" popup (price, optional code, Skip) since
+// Not logged in, or signed in without a current membership -> off to the
+// registration form. A current member, free event/webinar -> one click,
+// instant, no payment. A current member, paid -> a small "have a coupon?" popup (price, optional code, Skip) since
 // they don't need to re-fill the whole guest form for that.
 export function JoinButton({
   eventCode,
@@ -40,6 +40,7 @@ export function JoinButton({
   eventDate,
   priceCents,
   isLoggedIn,
+  isMember,
   type,
   alreadyJoined = false,
   size = "md",
@@ -49,6 +50,8 @@ export function JoinButton({
   eventDate: string | null;
   priceCents: number | null;
   isLoggedIn: boolean;
+  // Null when signed out, or if it couldn't be looked up.
+  isMember: boolean | null;
   type: "event" | "webinar";
   // The logged-in user already has a confirmed registration for this one.
   alreadyJoined?: boolean;
@@ -148,7 +151,7 @@ export function JoinButton({
     );
   }
 
-  if (!isLoggedIn) {
+  if (!isLoggedIn || isMember === false) {
     return (
       <Button href={`/events/join/${eventCode}`} variant="solid" size={size}>
         Register

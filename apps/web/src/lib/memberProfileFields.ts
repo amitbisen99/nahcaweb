@@ -36,13 +36,13 @@ export const RELIGIOUS_TRADITIONS = [
 ];
 
 export const PRIMARY_ROLES: { value: "chaplain" | "student"; label: string }[] = [
-  { value: "chaplain", label: "Chaplain/Spiritual Caregiver" },
+  { value: "chaplain", label: "Chaplain/Spiritual Care Provider" },
   { value: "student", label: "Chaplaincy student (degree, certificate program or chaplaincy courses)" },
 ];
 
 export const HEAR_ABOUT_OPTIONS = [
   "Chinmaya International Foundation (CIF)",
-  "Global Theological Union (GTU)",
+  "Graduate Theological Union (GTU)",
   "Chaplaincy Innovation Lab",
   "Divinity School (please specify which one)",
   "Word of mouth",

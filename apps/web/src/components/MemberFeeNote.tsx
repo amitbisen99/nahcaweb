@@ -1,14 +1,18 @@
 import Link from "next/link";
 
-// Shown wherever a member fee lower than the non-member fee exists.
+// Above registration: a sign-in hint for every signed-out visitor, and the fee
+// that applies wherever a member fee lower than the non-member fee exists.
 export function MemberFeeNote({
   isMember,
   returnTo,
+  onFormPage = false,
 }: {
   // Null when the visitor isn't signed in.
   isMember: boolean | null;
   // The page to come back to after signing in.
   returnTo: string;
+  // The registration page, where the form is already on screen.
+  onFormPage?: boolean;
 }) {
   const linkClass = "font-semibold text-brand underline hover:text-brand-dark";
 
@@ -27,11 +31,11 @@ export function MemberFeeNote({
   }
   return (
     <p className="text-sm text-black">
-      NAHCA members:{" "}
+      Already a NAHCA member?{" "}
       <Link href={`/login?next=${encodeURIComponent(returnTo)}`} className={linkClass}>
-        sign in
+        Sign in
       </Link>{" "}
-      to get the member fee.
+      to skip the form. If not, no problem. {onFormPage ? "Just fill out the form below." : "Just click Register and fill it out."}
     </p>
   );
 }

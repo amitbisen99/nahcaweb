@@ -43,8 +43,8 @@ function YesNoField({ label, value }: { label: string; value: boolean | null | u
   return <Field label={label} value={value === true ? "Yes" : value === false ? "No" : undefined} />;
 }
 
-// Read-only — a guest registration has no account to edit, and a member's
-// quick-join has no questionnaire at all (just their existing account info).
+// Read-only. Guests and accounts without a membership fill in the registration
+// form; a member's one-click join has no answers (just their account info).
 export default async function EventAttendeeDetailPage({
   params,
 }: {
@@ -63,7 +63,7 @@ export default async function EventAttendeeDetailPage({
   ]);
   if (!item || !registration || registration.eventCode !== item.eventCode) notFound();
 
-  const isMember = Boolean(registration.user);
+  const filledForm = Boolean(registration.name) || !registration.user;
 
   return (
     <div>
@@ -75,7 +75,7 @@ export default async function EventAttendeeDetailPage({
       </Link>
 
       <h1 className="mt-1 font-heading text-3xl font-medium text-heading">
-        {registration.user?.name ?? registration.name ?? "Attendee"}
+        {registration.name ?? registration.user?.name ?? "Attendee"}
       </h1>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <span
@@ -86,7 +86,7 @@ export default async function EventAttendeeDetailPage({
           {registration.status}
         </span>
         <span className="rounded-full bg-sand px-2.5 py-1 text-xs font-semibold text-black">
-          {isMember ? "Existing member" : "Guest registration"}
+          {registration.attendeeType}
         </span>
         {registration.payment && (
           <span className="rounded-full bg-brand/10 px-2.5 py-1 text-xs font-semibold text-brand-dark">
@@ -95,11 +95,11 @@ export default async function EventAttendeeDetailPage({
         )}
       </div>
 
-      {isMember ? (
+      {!filledForm ? (
         <div className="mt-6 rounded-xl border border-ink/10 bg-white p-6 sm:p-8">
           <p className="text-sm text-black">
-            {registration.user?.name} joined using their existing NAHCA membership account — no separate
-            registration form or payment was collected.
+            {registration.user?.name} joined with one click from their NAHCA account — no separate
+            registration form was filled in.
           </p>
           <Field label="Email" value={registration.user?.email} />
         </div>
@@ -131,10 +131,10 @@ export default async function EventAttendeeDetailPage({
               label="Role"
               value={
                 registration.primaryRole === "chaplain"
-                  ? "Chaplain/Spiritual Caregiver"
+                  ? "Chaplain/Spiritual Care Provider"
                   : registration.primaryRole === "student"
                     ? "Chaplaincy student (degree, certificate program or chaplaincy courses)"
-                    : undefined
+                    : (registration.primaryRole ?? undefined)
               }
             />
           </Section>

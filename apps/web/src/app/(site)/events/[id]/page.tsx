@@ -53,7 +53,7 @@ export default async function EventDetailPage({
             </p>
             <h1 className="mt-1 font-heading text-3xl font-medium text-heading">{event.title}</h1>
             {fee && <p className="mt-1 text-sm font-semibold text-brand-dark">{fee}</p>}
-            {!ended && !alreadyJoined && hasMemberRate(event.priceCents, event.memberPriceCents) && (
+            {!ended && !alreadyJoined && (!session?.apiToken || hasMemberRate(event.priceCents, event.memberPriceCents)) && (
               <div className="mt-1">
                 <MemberFeeNote isMember={viewerFee?.isMember ?? null} returnTo={`/events/${event.id}`} />
               </div>
@@ -79,6 +79,7 @@ export default async function EventDetailPage({
                 eventDate={event.date}
                 priceCents={viewerFee?.priceCents ?? event.priceCents}
                 isLoggedIn={Boolean(session?.apiToken)}
+                isMember={viewerFee?.isMember ?? null}
                 type="event"
                 alreadyJoined={alreadyJoined}
               />

@@ -189,13 +189,14 @@ export interface AdminEventRegistration {
   whatsappContactOk: boolean | null;
   religiousTraditions: string[] | null;
   religiousTraditionOther: string | null;
-  primaryRole: "chaplain" | "student" | null;
+  primaryRole: string | null; // "chaplain", "student", or the role a guest typed
   employment: AdminEventRegistrationEmployment[] | null;
   hearAboutUs: string | null;
   hearAboutUsOther: string | null;
   // profile is null when a member has never filled out their profile at
   // all (rare, but possible) — profile.phone can independently be null too.
   user: { id: number; name: string; email: string; profile: { phone: string | null } | null } | null;
+  attendeeType: "Member" | "General user" | "Guest";
   payment: { id: number; amountCents: number; status: string } | null;
 }
 

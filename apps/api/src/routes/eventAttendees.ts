@@ -15,7 +15,7 @@ export const eventAttendeesRouter = Router();
 const DEFAULT_PAGE_SIZE = 20;
 
 const PRIMARY_ROLE_LABELS: Record<string, string> = {
-  chaplain: "Chaplain/Spiritual Caregiver",
+  chaplain: "Chaplain/Spiritual Care Provider",
   student: "Chaplaincy student",
 };
 
@@ -77,11 +77,12 @@ type RegistrationRow = Prisma.EventRegistrationGetPayload<{ include: typeof regi
 const asList = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : []);
 
 // One flat description of an attendee, used by the list, the detail page and
-// the export so they never disagree. A guest's answers live on the
-// registration; an account holder's fall back to their member profile.
+// the export so they never disagree. Anyone who filled in the form (guest or
+// account) is shown as they answered it; a one-click join has no answers, so it
+// falls back to the account's member profile.
 function describeAttendee(r: RegistrationRow, events: Map<string, EventSummary>) {
   const event = events.get(r.eventCode);
-  const profile = r.user?.profile ?? null;
+  const profile = r.name ? null : (r.user?.profile ?? null);
 
   const traditions = asList(r.religiousTraditions ?? profile?.religiousTraditions);
   const traditionOther = r.religiousTraditionOther ?? profile?.religiousTraditionOther ?? null;
@@ -105,8 +106,8 @@ function describeAttendee(r: RegistrationRow, events: Map<string, EventSummary>)
     eventType: event?.type ?? null,
     eventDate: event?.date ?? null,
     eventTime: event?.time ?? null,
-    name: r.user?.name ?? r.name ?? null,
-    email: r.user?.email ?? r.email ?? null,
+    name: r.name ?? r.user?.name ?? null,
+    email: r.email ?? r.user?.email ?? null,
     // Guest = registered on the form with no account; Member = account with an
     // active membership; General user = account without one.
     attendeeType: r.user ? (r.user.memberships.length > 0 ? "Member" : "General user") : "Guest",

@@ -180,6 +180,7 @@ export function ContentForm({
               }
               className="rounded-lg border border-ink/20 bg-white px-3 py-2 focus:border-brand focus:outline-none"
             />
+            {field.helpText && <span className="text-xs text-black/60">{field.helpText}</span>}
           </label>
         );
       })}

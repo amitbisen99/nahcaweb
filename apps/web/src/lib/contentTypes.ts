@@ -208,7 +208,7 @@ export const CONTENT_TYPES: Record<ContentTypeKey, ContentTypeConfig> = {
     titleField: "name",
     fields: [
       { name: "name", label: "Organization Name", type: "text", required: true },
-      { name: "url", label: "Website URL", type: "text", required: true, helpText: "Full address, e.g. https://example.org/" },
+      { name: "url", label: "Website URL", type: "text", required: true, helpText: "Please add URL with https" },
       { name: "logoUrl", label: "Logo", type: "file", helpText: "Crop the image close to the logo — extra empty space makes it render small." },
       { name: "order", label: "Display Order", type: "number" },
       { name: "published", label: "Published", type: "checkbox" },

@@ -49,7 +49,7 @@ function choice(value: string | null | undefined, other: string | null | undefin
 }
 
 const ROLE_LABELS: Record<string, string> = {
-  chaplain: "Chaplain/Spiritual Caregiver",
+  chaplain: "Chaplain/Spiritual Care Provider",
   student: "Chaplaincy student",
 };
 

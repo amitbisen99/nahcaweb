@@ -249,7 +249,8 @@ export function profileDraftFromSaved(profile: SavedProfile | null): ProfileDraf
     interestedIn: profile.interestedIn ?? "",
     interestedInOther: profile.interestedInOther ?? "",
     places: placesFromSaved(profile),
-    hearAboutUs: profile.hearAboutUs ?? "",
+    // Saved answers still carry the old, wrong name of this school.
+    hearAboutUs: (profile.hearAboutUs ?? "").replace("Global Theological Union", "Graduate Theological Union"),
     hearAboutUsOther: profile.hearAboutUsOther ?? "",
     careContexts: profile.careContexts ?? [],
     boardCertified: toYesNo(profile.boardCertified),

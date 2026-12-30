@@ -67,13 +67,13 @@ export default async function EventJoinPage({
                   Your payment was cancelled — you have not been registered. You can try again below.
                 </p>
               )}
-              {memberRate && (
+              {(!session?.apiToken || memberRate) && (
                 <div className="mt-6">
-                  <MemberFeeNote isMember={viewerFee?.isMember ?? null} returnTo={`/events/join/${code}`} />
+                  <MemberFeeNote isMember={viewerFee?.isMember ?? null} returnTo={`/events/join/${code}`} onFormPage />
                 </div>
               )}
-              {viewerFee ? (
-                // Signed in: register with the account, so the right fee is charged.
+              {viewerFee?.isMember ? (
+                // Current members register in one click, at the member fee.
                 <div className="mt-6 flex flex-col items-start gap-3">
                   <p className="text-sm text-black">
                     Registering as <span className="font-semibold text-heading">{session?.user?.email}</span> — your fee:{" "}
@@ -87,11 +87,21 @@ export default async function EventJoinPage({
                     eventDate={eventInfo.date}
                     priceCents={viewerFee.priceCents}
                     isLoggedIn
+                    isMember
                     type={eventInfo.type}
                   />
                 </div>
               ) : (
-                <EventJoinForm eventCode={code} eventTitle={eventInfo.title} basePriceCents={eventInfo.priceCents} />
+                <EventJoinForm
+                  eventCode={code}
+                  eventTitle={eventInfo.title}
+                  basePriceCents={viewerFee ? viewerFee.priceCents : eventInfo.priceCents}
+                  account={
+                    viewerFee && session?.user?.email
+                      ? { name: session.user.name ?? "", email: session.user.email }
+                      : undefined
+                  }
+                />
               )}
             </>
           )}

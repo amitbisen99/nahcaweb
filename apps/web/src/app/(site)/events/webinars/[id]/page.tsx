@@ -56,7 +56,7 @@ export default async function WebinarDetailPage({
             )}
             <h1 className="mt-1 font-heading text-3xl font-medium text-heading">{webinar.title}</h1>
             {fee && <p className="mt-1 text-sm font-semibold text-brand-dark">{fee}</p>}
-            {!ended && !alreadyJoined && hasMemberRate(webinar.priceCents, webinar.memberPriceCents) && (
+            {!ended && !alreadyJoined && (!session?.apiToken || hasMemberRate(webinar.priceCents, webinar.memberPriceCents)) && (
               <div className="mt-1">
                 <MemberFeeNote isMember={viewerFee?.isMember ?? null} returnTo={`/events/webinars/${webinar.id}`} />
               </div>
@@ -90,6 +90,7 @@ export default async function WebinarDetailPage({
                 eventDate={webinar.date}
                 priceCents={viewerFee?.priceCents ?? webinar.priceCents}
                 isLoggedIn={Boolean(session?.apiToken)}
+                isMember={viewerFee?.isMember ?? null}
                 type="webinar"
                 alreadyJoined={alreadyJoined}
                 size="sm"

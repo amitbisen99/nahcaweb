@@ -90,7 +90,8 @@ const eventProfileSchema = z.object({
   whatsappContactOk: z.boolean().optional(),
   religiousTraditions: z.array(z.string()).optional(),
   religiousTraditionOther: z.string().optional(),
-  primaryRole: z.enum(["chaplain", "student"]).optional(),
+  primaryRole: z.enum(["chaplain", "student", "other"]).optional(),
+  primaryRoleOther: z.string().max(100).optional(),
   employment: z.array(employmentEntrySchema).optional(),
   hearAboutUs: z.string().optional(),
   hearAboutUsOther: z.string().optional(),
@@ -128,12 +129,14 @@ async function createEventCheckoutSession(opts: {
   });
 }
 
-// Guest registration — no login, no password (client's explicit
-// requirement, same guest pattern as POST /donations). Applies an
-// event-scoped coupon if given, then mirrors memberships.ts's
-// priceCents === 0 handling exactly: free (or comped-to-$0) registrations
-// activate immediately and skip Stripe; everything else gets a real
-// Checkout session.
+// The registration form. Guests use it with no login, no password (client's
+// explicit requirement, same guest pattern as POST /donations); signed-in
+// accounts without a current membership fill in the same form at /account.
+// The answers are kept on the registration only, never copied to the account's
+// profile. Applies an event-scoped coupon if given, then mirrors
+// memberships.ts's priceCents === 0 handling exactly: free (or comped-to-$0)
+// registrations activate immediately and skip Stripe; everything else gets a
+// real Checkout session.
 const joinSchema = z.object({
   eventCode: z.string().min(1),
   name: z.string().min(1),
@@ -142,12 +145,15 @@ const joinSchema = z.object({
   profile: eventProfileSchema.optional(),
 });
 
-eventRegistrationsRouter.post(
-  "/",
-  asyncHandler(async (req, res) => {
+const joinWithForm = asyncHandler(async (req, res) => {
     const parsed = joinSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
-    const { eventCode, name, email, couponCode, profile } = parsed.data;
+    const { eventCode, name, couponCode, profile } = parsed.data;
+
+    // req.auth is only set on /account. An account registers under its own email.
+    const account = req.auth ? await prisma.user.findUnique({ where: { id: req.auth.userId } }) : null;
+    if (req.auth && !account) return res.status(404).json({ error: "User not found" });
+    const email = account?.email ?? parsed.data.email;
 
     const eventInfo = await findEventOrWebinarByCode(eventCode);
     if (!eventInfo || !eventInfo.published) {
@@ -156,12 +162,12 @@ eventRegistrationsRouter.post(
 
     if (hasEnded(eventInfo)) return res.status(400).json({ error: endedMessage(eventInfo.type) });
 
-    if (await findConfirmedRegistration(eventCode, email)) {
+    if (await findConfirmedRegistration(eventCode, email, account?.id)) {
       return res.status(409).json({ error: alreadyJoinedMessage(eventInfo.type) });
     }
 
     // A guest always pays the non-member fee — members get theirs by signing in.
-    const basePriceCents = eventFeeCents(eventInfo, false);
+    const basePriceCents = eventFeeCents(eventInfo, account ? await hasCurrentMembership(account.id) : false);
 
     let couponId: number | null = null;
     let priceCents = basePriceCents;
@@ -172,19 +178,26 @@ eventRegistrationsRouter.post(
       priceCents = applyCouponDiscount(basePriceCents, result);
     }
 
+    // A typed role is saved in primaryRole itself, so it shows wherever roles do.
+    const { primaryRoleOther, ...answers } = profile ?? {};
+    const typedRole = primaryRoleOther?.trim();
+
     const registration = await prisma.eventRegistration.create({
       data: {
         eventCode,
+        userId: account?.id,
         name,
         email,
         status: "pending",
-        ...profile,
+        ...answers,
+        ...(answers.primaryRole === "other" ? { primaryRole: typedRole ? `Other — ${typedRole}` : "Other" } : {}),
       },
     });
 
     const payment = await prisma.payment.create({
       data: {
         eventRegistrationId: registration.id,
+        userId: account?.id,
         couponId,
         type: "event",
         amountCents: priceCents,
@@ -216,8 +229,10 @@ eventRegistrationsRouter.post(
     });
 
     res.status(201).json({ checkoutUrl: session.url });
-  })
-);
+});
+
+eventRegistrationsRouter.post("/", joinWithForm);
+eventRegistrationsRouter.post("/account", requireAuth, joinWithForm);
 
 // Signed-in account — no form to re-fill (we already have their details). A
 // current member pays the member fee, anyone else the non-member fee.
@@ -429,6 +444,22 @@ eventRegistrationsRouter.get(
 
 const DEFAULT_PAGE_SIZE = 10;
 
+// What attendee routes need from the account behind a registration, if any.
+const attendeeUserSelect = {
+  id: true,
+  name: true,
+  email: true,
+  profile: { select: { phone: true } },
+  memberships: { where: { status: "active" as const }, select: { id: true }, take: 1 },
+} as const;
+
+// Guest = no account, Member = account with an active membership, General user =
+// account without one. Same meaning as on the Event Attendees page.
+function attendeeType(user: { memberships: unknown[] } | null) {
+  if (!user) return "Guest";
+  return user.memberships.length > 0 ? "Member" : "General user";
+}
+
 eventRegistrationsRouter.get(
   "/",
   requireAuth,
@@ -447,17 +478,6 @@ eventRegistrationsRouter.get(
     const page = Math.max(1, Number(req.query.page) || 1);
     const pageSize = Math.min(100, Math.max(1, Number(req.query.pageSize) || DEFAULT_PAGE_SIZE));
 
-    // A guest registration has its own `phone` field (filled on the join
-    // form); a member's quick-join has none of that, so the admin list
-    // falls back to their MemberProfile's phone instead — hence the nested
-    // select here rather than just id/name/email.
-    const attendeeUserSelect = {
-      id: true,
-      name: true,
-      email: true,
-      profile: { select: { phone: true } },
-    } as const;
-
     const [registrations, total] = await Promise.all([
       prisma.eventRegistration.findMany({
         where,
@@ -469,7 +489,12 @@ eventRegistrationsRouter.get(
       prisma.eventRegistration.count({ where }),
     ]);
 
-    res.json({ registrations, total, page, pageSize });
+    res.json({
+      registrations: registrations.map((r) => ({ ...r, attendeeType: attendeeType(r.user) })),
+      total,
+      page,
+      pageSize,
+    });
   })
 );
 
@@ -491,10 +516,7 @@ eventRegistrationsRouter.get(
     // whatever page the admin happened to be viewing.
     const registrations = await prisma.eventRegistration.findMany({
       where: { eventCode },
-      include: {
-        user: { select: { name: true, email: true, profile: { select: { phone: true } } } },
-        payment: true,
-      },
+      include: { user: { select: attendeeUserSelect }, payment: true },
       orderBy: { createdAt: "desc" },
     });
 
@@ -504,7 +526,7 @@ eventRegistrationsRouter.get(
       { header: "Name", key: "name", width: 28 },
       { header: "Email", key: "email", width: 32 },
       { header: "Mobile No.", key: "phone", width: 18 },
-      { header: "Type", key: "type", width: 12 },
+      { header: "Type", key: "type", width: 14 },
       { header: "Amount Paid", key: "amountPaid", width: 14 },
       { header: "Joined", key: "joined", width: 16 },
     ];
@@ -512,10 +534,11 @@ eventRegistrationsRouter.get(
 
     for (const r of registrations) {
       sheet.addRow({
-        name: r.user?.name ?? r.name ?? "—",
-        email: r.user?.email ?? r.email ?? "—",
-        phone: r.user?.profile?.phone ?? r.phone ?? "—",
-        type: r.user ? "Member" : "Guest",
+        name: r.name ?? r.user?.name ?? "—",
+        email: r.email ?? r.user?.email ?? "—",
+        // Someone who filled in the form is shown as they answered it.
+        phone: (r.name ? r.phone : r.user?.profile?.phone) ?? "—",
+        type: attendeeType(r.user),
         amountPaid: r.payment ? `$${(r.payment.amountCents / 100).toFixed(2)}` : "—",
         joined: formatDate(r.createdAt),
       });
@@ -541,14 +564,11 @@ eventRegistrationsRouter.get(
 
     const registration = await prisma.eventRegistration.findUnique({
       where: { id },
-      include: {
-        user: { select: { id: true, name: true, email: true, profile: { select: { phone: true } } } },
-        payment: true,
-      },
+      include: { user: { select: attendeeUserSelect }, payment: true },
     });
     if (!registration) return res.status(404).json({ error: "Not found" });
 
-    res.json({ registration });
+    res.json({ registration: { ...registration, attendeeType: attendeeType(registration.user) } });
   })
 );
 
@@ -586,8 +606,8 @@ eventRegistrationsRouter.post(
 
     const recipients: { name: string; email: string }[] = [];
     for (const r of registrations) {
-      const name = r.user?.name ?? r.name;
-      const email = r.user?.email ?? r.email;
+      const name = r.name ?? r.user?.name;
+      const email = r.email ?? r.user?.email;
       if (name && email) recipients.push({ name, email });
     }
 

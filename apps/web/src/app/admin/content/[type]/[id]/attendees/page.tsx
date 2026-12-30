@@ -92,10 +92,10 @@ export default async function EventAttendeesPage({
               <tbody>
                 {registrations.map((r) => (
                   <tr key={r.id} className="border-t border-ink/10">
-                    <td className="px-4 py-3 font-medium text-ink">{r.user?.name ?? r.name ?? "—"}</td>
-                    <td className="px-4 py-3 text-black">{r.user?.email ?? r.email ?? "—"}</td>
-                    <td className="px-4 py-3 text-black">{r.user?.profile?.phone ?? r.phone ?? "—"}</td>
-                    <td className="px-4 py-3 text-black">{r.user ? "Member" : "Guest"}</td>
+                    <td className="px-4 py-3 font-medium text-ink">{r.name ?? r.user?.name ?? "—"}</td>
+                    <td className="px-4 py-3 text-black">{r.email ?? r.user?.email ?? "—"}</td>
+                    <td className="px-4 py-3 text-black">{(r.name ? r.phone : r.user?.profile?.phone) ?? "—"}</td>
+                    <td className="px-4 py-3 text-black">{r.attendeeType}</td>
                     <td className="px-4 py-3 text-black">
                       {r.payment ? `$${(r.payment.amountCents / 100).toFixed(2)}` : "—"}
                     </td>

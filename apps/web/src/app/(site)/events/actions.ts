@@ -15,6 +15,30 @@ export interface QuickJoinState {
   checkoutUrl?: string;
 }
 
+// The registration form filled in by a signed-in account without a current
+// membership. The answers are saved with the registration, not in the profile.
+export async function joinEventWithForm(answers: Record<string, unknown>): Promise<QuickJoinState> {
+  const session = await auth();
+  if (!session?.apiToken) {
+    return { error: "You must be signed in to join." };
+  }
+
+  const res = await fetch(`${process.env.API_URL}/event-registrations/account`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.apiToken}` },
+    body: JSON.stringify(answers),
+  });
+
+  const data = await res.json().catch(() => null);
+
+  if (!res.ok || typeof data?.checkoutUrl !== "string") {
+    const message = typeof data?.error === "string" ? data.error : "Something went wrong. Please try again.";
+    return { error: message };
+  }
+
+  return { checkoutUrl: data.checkoutUrl };
+}
+
 export async function quickJoinEvent(eventCode: string, couponCode?: string): Promise<QuickJoinState> {
   const session = await auth();
   if (!session?.apiToken) {

@@ -9,9 +9,11 @@ import {
 } from "@/lib/memberProfileFields";
 import { Section, fieldLabelClass, inputClass } from "@/components/MemberProfileFormFields";
 import { formatDollars } from "@/lib/eventFee";
+import { joinEventWithForm } from "../../actions";
 
-// Guest registration (no account is created), so it's a short form: name,
-// pronouns, email, primary role, how they heard about NAHCA, and a coupon.
+// The registration form for guests (no account is created) and for signed-in
+// accounts without a current membership: name, pronouns, email, primary role,
+// how they heard about NAHCA, and a coupon.
 
 interface AppliedCoupon {
   code: string;
@@ -30,11 +32,18 @@ export function EventJoinForm({
   eventCode,
   eventTitle,
   basePriceCents,
+  account,
 }: {
   eventCode: string;
   eventTitle: string;
   basePriceCents: number | null;
+  // Set when signed in: fills in the name, and fixes the email to the account's.
+  account?: { name: string; email: string };
 }) {
+  const nameParts = account?.name.trim().split(/\s+/) ?? [];
+  const lastName = nameParts.length > 1 ? nameParts.pop() : "";
+  const firstName = nameParts.join(" ");
+
   const baseCents = basePriceCents ?? 0;
 
   const [submitting, setSubmitting] = useState(false);
@@ -42,7 +51,8 @@ export function EventJoinForm({
 
   const [preferredPronouns, setPreferredPronouns] = useState("");
   const [preferredPronounsOther, setPreferredPronounsOther] = useState("");
-  const [primaryRole, setPrimaryRole] = useState<"" | "chaplain" | "student">("");
+  const [primaryRole, setPrimaryRole] = useState<"" | "chaplain" | "student" | "other">("");
+  const [primaryRoleOther, setPrimaryRoleOther] = useState("");
   const [hearAboutUs, setHearAboutUs] = useState("");
   const [hearAboutUsOther, setHearAboutUsOther] = useState("");
 
@@ -102,21 +112,31 @@ export function EventJoinForm({
       preferredPronouns:
         (preferredPronouns === "Something else" ? preferredPronounsOther.trim() : preferredPronouns) || undefined,
       primaryRole: primaryRole || undefined,
+      primaryRoleOther: primaryRole === "other" ? primaryRoleOther.trim() || undefined : undefined,
       hearAboutUs: hearAboutUs || undefined,
       hearAboutUsOther: showsDivinityOther ? hearAboutUsOther.trim() || undefined : undefined,
     };
 
+    const answers = {
+      eventCode,
+      name,
+      email: formData.get("email"),
+      ...(appliedCoupon ? { couponCode: appliedCoupon.code } : {}),
+      profile,
+    };
+
     try {
+      if (account) {
+        const result = await joinEventWithForm(answers);
+        if (!result.checkoutUrl) throw new Error(result.error);
+        window.location.href = result.checkoutUrl;
+        return;
+      }
+
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/event-registrations`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          eventCode,
-          name,
-          email: formData.get("email"),
-          ...(appliedCoupon ? { couponCode: appliedCoupon.code } : {}),
-          profile,
-        }),
+        body: JSON.stringify(answers),
       });
 
       const data = await res.json();
@@ -145,11 +165,11 @@ export function EventJoinForm({
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="flex flex-col gap-1">
               <span className={fieldLabelClass()}>First Name</span>
-              <input type="text" name="firstName" required className={inputClass()} />
+              <input type="text" name="firstName" required defaultValue={firstName} className={inputClass()} />
             </label>
             <label className="flex flex-col gap-1">
               <span className={fieldLabelClass()}>Last Name</span>
-              <input type="text" name="lastName" required className={inputClass()} />
+              <input type="text" name="lastName" required defaultValue={lastName} className={inputClass()} />
             </label>
           </div>
 
@@ -180,7 +200,15 @@ export function EventJoinForm({
 
           <label className="flex flex-col gap-1">
             <span className={fieldLabelClass()}>Email address that you check regularly</span>
-            <input type="email" name="email" required className={inputClass()} />
+            <input
+              type="email"
+              name="email"
+              required
+              defaultValue={account?.email}
+              readOnly={Boolean(account)}
+              className={`${inputClass()} ${account ? "text-black/60" : ""}`}
+            />
+            {account && <span className="text-xs text-black/60">The email of the account you are signed in with.</span>}
           </label>
 
         </Section>
@@ -199,7 +227,28 @@ export function EventJoinForm({
                 <span>{role.label}</span>
               </label>
             ))}
+            <label className="flex items-start gap-2 text-sm text-black">
+              <input
+                type="radio"
+                name="primaryRole"
+                className="mt-0.5"
+                checked={primaryRole === "other"}
+                onChange={() => setPrimaryRole("other")}
+              />
+              <span>Other (please fill in)</span>
+            </label>
           </div>
+          {primaryRole === "other" && (
+            <input
+              type="text"
+              value={primaryRoleOther}
+              onChange={(e) => setPrimaryRoleOther(e.target.value)}
+              placeholder="Please specify"
+              aria-label="Your role"
+              maxLength={100}
+              className={inputClass()}
+            />
+          )}
         </Section>
 
         <Section title="How did you hear about NAHCA?">

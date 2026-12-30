@@ -45,6 +45,7 @@ export function EventCards({ events }: { events: CmsEvent[] }) {
           : CARD_IMAGES[index % CARD_IMAGES.length];
         const speakers = event.speakers ?? [];
         const isOpen = openIndex === index;
+        const when = [formatDate(event.date), event.time].filter(Boolean).join(" · ");
 
         return (
           <RevealItem
@@ -89,7 +90,10 @@ export function EventCards({ events }: { events: CmsEvent[] }) {
             <div
               className={`absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-6 transition-opacity duration-300 group-hover:opacity-0 ${isOpen ? "opacity-0" : "opacity-100"}`}
             >
-              <h3 className="font-heading text-lg font-semibold text-white">{event.title}</h3>
+              <div className="min-w-0">
+                <h3 className="font-heading text-lg font-semibold text-white">{event.title}</h3>
+                <p className="mt-1 text-[13px] font-medium text-white/85">{when}</p>
+              </div>
               {speakers.length > 0 && <SpeakerAvatarStack speakers={speakers} />}
             </div>
 
@@ -105,10 +109,7 @@ export function EventCards({ events }: { events: CmsEvent[] }) {
               className={`absolute inset-0 flex flex-col justify-center overflow-hidden bg-navy/95 p-6 transition-opacity duration-300 group-hover:opacity-100 ${isOpen ? "opacity-100" : "opacity-0"}`}
             >
               <h3 className="font-heading text-[20px] font-semibold text-white">{event.title}</h3>
-              <p className="mt-1 text-[13px] font-medium text-white/70">
-                {formatDate(event.date)}
-                {event.time ? ` · ${event.time}` : ""}
-              </p>
+              <p className="mt-1 text-[13px] font-medium text-white/70">{when}</p>
               {event.description && (
                 <p className="mt-2 text-[15px] leading-snug text-white/90">
                   {excerptOf(event.description)}

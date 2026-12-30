@@ -114,7 +114,7 @@ export function MemberProfileView({ membership }: { membership: AdminMembershipD
           label="Role"
           value={
             profile.primaryRole === "chaplain"
-              ? "Chaplain/Spiritual Caregiver"
+              ? "Chaplain/Spiritual Care Provider"
               : profile.primaryRole === "student"
                 ? "Chaplaincy student (degree, certificate program or chaplaincy courses)"
                 : undefined
