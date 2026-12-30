@@ -2,7 +2,6 @@ import { Router } from "express";
 import { z } from "zod";
 import multer from "multer";
 import path from "path";
-import fs from "fs";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../prisma";
 import { stripe } from "../lib/stripe";
@@ -12,6 +11,7 @@ import { paymentsBypassed } from "../lib/paymentsBypass";
 import { activatePayment } from "../lib/paymentActivation";
 import { deriveVideoThumbnail } from "../lib/videoThumbnail";
 import { isActiveMember } from "../lib/forumAccess";
+import { uploadsDir } from "../lib/uploadsDir";
 
 export const productsRouter = Router();
 
@@ -375,11 +375,7 @@ productsRouter.delete(
 // upload (10MB, images/PDF only) rather than raising that shared limit —
 // nothing else needs 50MB or arbitrary file types, and this endpoint is
 // itself admin-only anyway.
-const productUploadsDir = path.join(__dirname, "..", "..", "uploads");
-if (!fs.existsSync(productUploadsDir)) {
-  fs.mkdirSync(productUploadsDir, { recursive: true });
-}
-
+//
 // "Any file" per explicit client request, with a denylist for
 // executable/script types — not because a buyer's browser would run them
 // (Express serves everything from /uploads as a plain static file), but as
@@ -392,7 +388,7 @@ const BLOCKED_EXTENSIONS = /\.(exe|dll|bat|cmd|msi|sh|php\d?|phtml|jsp|asp|aspx|
 
 const productUpload = multer({
   storage: multer.diskStorage({
-    destination: (_req, _file, cb) => cb(null, productUploadsDir),
+    destination: (_req, _file, cb) => cb(null, uploadsDir),
     filename: (_req, file, cb) => {
       const ext = path.extname(file.originalname);
       cb(null, `${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`);

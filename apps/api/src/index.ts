@@ -1,5 +1,4 @@
 import "dotenv/config";
-import path from "path";
 import express, { NextFunction, Request, Response } from "express";
 import cors from "cors";
 import cron from "node-cron";
@@ -34,6 +33,7 @@ import { usersRouter } from "./routes/users";
 import { asyncHandler } from "./lib/asyncHandler";
 import { paymentsBypassed } from "./lib/paymentsBypass";
 import { brevoConfigured } from "./lib/mailer";
+import { customUploadsDir, uploadsDir } from "./lib/uploadsDir";
 
 // Surface crashes that happen outside the request/response cycle (bad
 // startup config, an unawaited rejected promise) instead of the process
@@ -72,7 +72,7 @@ app.use("/webhooks", express.raw({ type: "application/json" }), webhooksRouter);
 app.use(express.json());
 app.use(activityLogger);
 
-app.use("/uploads", express.static(path.join(__dirname, "..", "uploads")));
+app.use("/uploads", express.static(uploadsDir));
 
 // Test endpoint: hit this after deploying to confirm the API process is up,
 // can actually reach the database, and see at a glance which optional
@@ -85,6 +85,7 @@ app.get(
       paymentsBypass: paymentsBypassed(),
       stripeConfigured: Boolean(process.env.STRIPE_SECRET_KEY) && !process.env.STRIPE_SECRET_KEY?.includes("placeholder"),
       brevoConfigured,
+      customUploadsDir,
     };
 
     try {
@@ -163,6 +164,7 @@ async function start() {
 
   app.listen(port, () => {
     console.log(`NAHCA API listening on http://localhost:${port}`);
+    console.log(`Uploads folder: ${uploadsDir}`);
   });
 
   // Catch up on anything missed while the process was down, then keep

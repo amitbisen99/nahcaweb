@@ -22,6 +22,7 @@ import {
 } from "../lib/mailer";
 import { htmlToPlainText, substituteTagsHtml, substituteTagsPlain } from "../lib/receiptEmail";
 import { formatDate } from "../lib/formatDate";
+import { uploadsDir } from "../lib/uploadsDir";
 
 export const eventRegistrationsRouter = Router();
 
@@ -570,7 +571,7 @@ eventRegistrationsRouter.post(
       // Uploaded files are stored under a randomized name — give the
       // recipient a friendlier attachment filename instead.
       const storedFilename = path.basename(attachmentUrl);
-      const filePath = path.join(__dirname, "..", "..", "uploads", storedFilename);
+      const filePath = path.join(uploadsDir, storedFilename);
       try {
         const fileBuffer = await fs.promises.readFile(filePath);
         // Defense in depth: the web app's form action already rejects a
