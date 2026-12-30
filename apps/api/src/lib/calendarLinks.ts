@@ -2,9 +2,12 @@
 // registration email. Mirrors apps/web/src/lib/calendar.ts (the website's own
 // Add to Calendar button) — keep the two in step.
 //
-// Events and webinars store a bare date (midnight UTC) and a free-text time
-// like "3:00 PM" with no timezone, so a timed entry is written as a "floating"
-// time: the recipient's own calendar shows it in their own timezone, as typed.
+// Events and webinars store a bare date (midnight UTC) and times like
+// "3:00 PM". A webinar with a timezone is written as a UTC moment, so every
+// calendar converts it correctly. Without one (events) it is a "floating" time:
+// the recipient's own calendar shows it in their own timezone, as typed.
+
+import { parseTime, utcRange } from "./schedule";
 
 export interface CalendarEventInput {
   uid: string;
@@ -12,6 +15,8 @@ export interface CalendarEventInput {
   description?: string | null;
   date: Date;
   time?: string | null;
+  endTime?: string | null;
+  timezone?: string | null;
   url?: string | null;
 }
 
@@ -40,14 +45,6 @@ function utcStamp(d: Date): string {
   )}${pad(d.getUTCSeconds())}Z`;
 }
 
-function parseTime(time: string): { hour: number; minute: number } | null {
-  const match = /^(\d{1,2}):(\d{2})\s*(AM|PM)$/i.exec(time.trim());
-  if (!match) return null;
-  let hour = Number(match[1]) % 12;
-  if (match[3].toUpperCase() === "PM") hour += 12;
-  return { hour, minute: Number(match[2]) };
-}
-
 export function buildCalendarEntry(event: CalendarEventInput) {
   const y = event.date.getUTCFullYear();
   const m = event.date.getUTCMonth();
@@ -55,7 +52,9 @@ export function buildCalendarEntry(event: CalendarEventInput) {
 
   const details = [event.description ? plainText(event.description) : null, event.url].filter(Boolean).join("\n\n");
 
-  const parsed = event.time ? parseTime(event.time) : null;
+  const parsed = parseTime(event.time);
+  const parsedEnd = parseTime(event.endTime);
+  const range = utcRange(event);
 
   // Compact form (20261103T103000) for Google/ICS, and dashed form for Outlook.
   let start: string;
@@ -65,8 +64,10 @@ export function buildCalendarEntry(event: CalendarEventInput) {
   const allDay = !parsed;
 
   if (parsed) {
-    const startMs = Date.UTC(y, m, day, parsed.hour, parsed.minute);
-    const endMs = startMs + 60 * 60 * 1000;
+    const startMs = range?.start ?? Date.UTC(y, m, day, parsed.hour, parsed.minute);
+    const endMs =
+      range?.end ?? (parsedEnd ? Date.UTC(y, m, day, parsedEnd.hour, parsedEnd.minute) : startMs + 60 * 60 * 1000);
+    const zone = range ? "Z" : "";
     const fmt = (ms: number) => {
       const d = new Date(ms);
       return `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(
@@ -79,10 +80,10 @@ export function buildCalendarEntry(event: CalendarEventInput) {
         d.getUTCMinutes()
       )}:00`;
     };
-    start = fmt(startMs);
-    end = fmt(endMs);
-    outlookStart = dashed(startMs);
-    outlookEnd = dashed(endMs);
+    start = fmt(startMs) + zone;
+    end = fmt(endMs) + zone;
+    outlookStart = dashed(startMs) + zone;
+    outlookEnd = dashed(endMs) + zone;
   } else {
     const next = new Date(Date.UTC(y, m, day + 1));
     start = `${y}${pad(m + 1)}${pad(day)}`;

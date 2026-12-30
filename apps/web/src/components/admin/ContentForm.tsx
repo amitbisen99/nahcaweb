@@ -9,6 +9,7 @@ import { TimeField } from "./TimeField";
 import { RichTextField } from "./RichTextField";
 import { SpeakersField } from "./SpeakersField";
 import { DateField } from "./DateField";
+import { submitKeepingValues } from "@/lib/keepFormValues";
 
 const initialState: ContentFormState = {};
 
@@ -24,7 +25,7 @@ export function ContentForm({
   const [state, formAction, isPending] = useActionState(action, initialState);
 
   return (
-    <form action={formAction} className="flex flex-col gap-5">
+    <form action={formAction} onSubmit={submitKeepingValues(formAction)} className="flex flex-col gap-5">
       {config.fields.map((field) => {
         const currentValue = item?.[field.name];
 
@@ -34,7 +35,7 @@ export function ContentForm({
               <input
                 type="checkbox"
                 name={field.name}
-                defaultChecked={item ? Boolean(currentValue) : Boolean(config.defaultPublished && field.name === "published")}
+                defaultChecked={item ? Boolean(currentValue) : false}
               />
               {field.label}
             </label>
@@ -73,6 +74,7 @@ export function ContentForm({
               name={field.name}
               label={field.label}
               required={field.required}
+              noPast={field.noPast}
               currentValue={typeof currentValue === "string" ? currentValue : null}
             />
           );
@@ -84,6 +86,7 @@ export function ContentForm({
               key={field.name}
               name={field.name}
               label={field.label}
+              required={field.required}
               currentValue={typeof currentValue === "string" ? currentValue : null}
             />
           );

@@ -6,6 +6,7 @@ import { prisma } from "../prisma";
 import { requireAuth, requirePermission } from "../middleware/auth";
 import { asyncHandler } from "../lib/asyncHandler";
 import { formatDate } from "../lib/formatDate";
+import { timeLabel } from "../lib/schedule";
 
 // Admin — everyone who registered for any event or webinar, in one place.
 // (The per-event attendee pages under Website Content stay as they were.)
@@ -30,11 +31,13 @@ interface EventSummary {
 async function loadEventIndex() {
   const [events, webinars] = await Promise.all([
     prisma.event.findMany({ select: { eventCode: true, title: true, date: true, time: true } }),
-    prisma.webinar.findMany({ select: { eventCode: true, title: true, date: true, time: true } }),
+    prisma.webinar.findMany({
+      select: { eventCode: true, title: true, date: true, time: true, endTime: true, timezone: true },
+    }),
   ]);
   const index = new Map<string, EventSummary>();
   for (const e of events) index.set(e.eventCode, { title: e.title, type: "Event", date: e.date, time: e.time });
-  for (const w of webinars) index.set(w.eventCode, { title: w.title, type: "Webinar", date: w.date, time: w.time });
+  for (const w of webinars) index.set(w.eventCode, { title: w.title, type: "Webinar", date: w.date, time: timeLabel(w) });
   return index;
 }
 

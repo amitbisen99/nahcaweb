@@ -1,17 +1,25 @@
+"use client";
+
+import { useActionState } from "react";
 import { AdminMembershipPlan } from "@/lib/adminApi";
+import { MembershipPlanFormState } from "@/app/admin/membership-plans/actions";
 import { Button } from "@/components/Button";
+import { submitKeepingValues } from "@/lib/keepFormValues";
+
+const initialState: MembershipPlanFormState = {};
 
 export function MembershipPlanForm({
   plan,
   action,
 }: {
   plan: AdminMembershipPlan;
-  action: (formData: FormData) => Promise<void>;
+  action: (state: MembershipPlanFormState, formData: FormData) => Promise<MembershipPlanFormState>;
 }) {
+  const [state, formAction, isPending] = useActionState(action, initialState);
   const isInstitutional = plan.type === "institutional";
 
   return (
-    <form action={action} className="flex flex-col gap-5">
+    <form action={formAction} onSubmit={submitKeepingValues(formAction)} className="flex flex-col gap-5">
       <label className="flex flex-col gap-1">
         <span className="text-sm font-medium text-black">Name</span>
         <input
@@ -108,8 +116,10 @@ export function MembershipPlanForm({
         />
       </label>
 
-      <Button type="submit" className="mt-2 self-start">
-        Save
+      {state.error && <p className="text-sm text-red-600">{state.error}</p>}
+
+      <Button type="submit" className="mt-2 self-start" disabled={isPending}>
+        {isPending ? "Saving…" : "Save"}
       </Button>
     </form>
   );

@@ -1,19 +1,14 @@
 import Link from "next/link";
 import { auth } from "@/auth";
-import { getMyEventRegistrations, type ApiMyEventRegistration } from "@/lib/api";
+import { getMyEventRegistrations } from "@/lib/api";
 import { MyEventCard } from "@/components/MyEventCard";
+import { hasEnded, startsAt } from "@/lib/schedule";
 
 const TABS = [
   { label: "All", value: undefined },
   { label: "Events", value: "event" },
   { label: "Webinars", value: "webinar" },
 ] as const;
-
-// Event dates are stored as a bare date (midnight UTC), so compare as
-// YYYY-MM-DD — an event happening today still counts as upcoming.
-function isPast(item: ApiMyEventRegistration, today: string): boolean {
-  return item.date !== null && item.date.slice(0, 10) < today;
-}
 
 // The signed-in user's registered events and webinars — shared by the member portal and
 // the general-user dashboard, which differ only in where their links point.
@@ -25,12 +20,11 @@ export async function MyEventsView({ basePath, type }: { basePath: string; type?
   const all = loaded ?? [];
   const items = filter ? all.filter((i) => i.type === filter) : all;
 
-  const today = new Date().toISOString().slice(0, 10);
   // Soonest first; a webinar with no date yet goes last among the upcoming.
   const upcoming = items
-    .filter((i) => !isPast(i, today))
-    .sort((a, b) => (a.date ?? "9999").localeCompare(b.date ?? "9999"));
-  const past = items.filter((i) => isPast(i, today)).sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
+    .filter((i) => !hasEnded(i))
+    .sort((a, b) => (startsAt(a) ?? Infinity) - (startsAt(b) ?? Infinity));
+  const past = items.filter((i) => hasEnded(i)).sort((a, b) => (startsAt(b) as number) - (startsAt(a) as number));
 
   return (
     <div>

@@ -1,3 +1,5 @@
+import { formatDate } from "./formatDate";
+
 // Brevo (formerly Sendinblue) transactional email — plain REST call, no SDK
 // needed. API reference: https://developers.brevo.com/reference/sendtransacemail
 const BREVO_SEND_URL = "https://api.brevo.com/v3/smtp/email";
@@ -91,7 +93,7 @@ export function buildDonationReceiptBody(opts: {
     `Dear ${opts.donorName},`,
     ``,
     `Thank you for your generous donation of $${amount}${opts.purpose ? ` for "${opts.purpose}"` : ""}.`,
-    `Date: ${opts.date.toDateString()}`,
+    `Date: ${formatDate(opts.date)}`,
     `Payment reference: ${opts.paymentRef}`,
     ``,
     `This letter serves as your official receipt. No goods or services were provided in exchange for this contribution.`,
@@ -113,7 +115,7 @@ export function buildMembershipReceiptBody(opts: {
     `Dear ${opts.memberName},`,
     ``,
     `Thank you for joining NAHCA! Your ${opts.tierLabel} ($${amount}) is now active.`,
-    `Membership period: ${opts.startDate.toDateString()} – ${opts.endDate.toDateString()}`,
+    `Membership period: ${formatDate(opts.startDate)} – ${formatDate(opts.endDate)}`,
     `Payment reference: ${opts.paymentRef}`,
     ``,
     `You can view your membership status any time from the Member Portal.`,
@@ -136,7 +138,7 @@ export function buildDonationAdminNotificationBody(opts: {
     `New donation — NAHCA`,
     ``,
     `${opts.donorName} (${opts.donorEmail}) just donated $${amount}${opts.purpose ? ` for "${opts.purpose}"` : ""}${opts.recurring ? " (monthly recurring)" : ""}.`,
-    `Date: ${opts.date.toDateString()}`,
+    `Date: ${formatDate(opts.date)}`,
     `Payment reference: ${opts.paymentRef}`,
   ].join("\n");
 }
@@ -160,7 +162,7 @@ export function buildInstitutionCodesEmailBody(opts: {
     opts.isRenewal
       ? `Your institutional sponsorship has renewed for another term. Here is your fresh batch of ${opts.seatCount} claim code(s) — share one per student.`
       : `Thank you for sponsoring ${opts.seatCount} student membership(s) with NAHCA! Here are your claim codes — share one per student.`,
-    `Sponsorship period: ${opts.startDate.toDateString()} – ${opts.endDate.toDateString()}`,
+    `Sponsorship period: ${formatDate(opts.startDate)} – ${formatDate(opts.endDate)}`,
     ``,
     `Codes:`,
     ...opts.codes.map((c) => `  ${c}`),
@@ -227,23 +229,10 @@ export function buildInstitutionClaimReceiptBody(opts: {
     `Dear ${opts.memberName},`,
     ``,
     `Your institution-sponsored NAHCA membership is now active — no payment needed on your end.`,
-    `Membership period: ${opts.startDate.toDateString()} – ${opts.endDate.toDateString()}`,
+    `Membership period: ${formatDate(opts.startDate)} – ${formatDate(opts.endDate)}`,
     ``,
     `You can view your membership status any time from the Member Portal.`,
   ].join("\n");
-}
-
-// Event/webinar dates are stored as a bare calendar day (midnight UTC from the
-// admin's date picker), so format in UTC — formatting in the server's own
-// timezone would show the previous day on a US server.
-function formatEventDay(date: Date): string {
-  return date.toLocaleDateString("en-US", {
-    weekday: "long",
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-    timeZone: "UTC",
-  });
 }
 
 // The "3 days before" reminder to each registered attendee — see
@@ -258,14 +247,14 @@ export function buildEventReminderEmail(opts: {
   link: string | null;
 }) {
   const kind = opts.type === "webinar" ? "webinar" : "event";
-  const subject = `Reminder: ${opts.title} is coming up on ${formatEventDay(opts.date)}`;
+  const subject = `Reminder: ${opts.title} is coming up on ${formatDate(opts.date)}`;
 
   const body = [
     `${process.env.ORG_NAME}`,
     ``,
     `Dear ${opts.attendeeName},`,
     ``,
-    `This is a friendly reminder that you're registered for the ${kind} '${opts.title}', happening on ${formatEventDay(opts.date)}${opts.time ? ` at ${opts.time}` : ""}.`,
+    `This is a friendly reminder that you're registered for the ${kind} '${opts.title}', happening on ${formatDate(opts.date)}${opts.time ? ` at ${opts.time}` : ""}.`,
     ...(opts.link
       ? [``, opts.type === "webinar" ? `Join here: ${opts.link}` : `Event details: ${opts.link}`]
       : []),
@@ -313,7 +302,7 @@ export function buildProductOrderReceiptBody(opts: {
     `Dear ${opts.buyerName},`,
     ``,
     `Thank you for your purchase of "${opts.productTitle}" ($${amount}).`,
-    `Date: ${opts.date.toDateString()}`,
+    `Date: ${formatDate(opts.date)}`,
     `Payment reference: ${opts.paymentRef}`,
     ``,
     `You can access it any time from your account dashboard. All digital product sales are final — no refunds.`,
@@ -354,7 +343,7 @@ export function buildMembershipAdminNotificationBody(opts: {
     `New membership purchase — NAHCA`,
     ``,
     `${opts.memberName} (${opts.memberEmail}) just purchased a ${opts.tierLabel} membership for $${amount}.`,
-    `Membership period: ${opts.startDate.toDateString()} – ${opts.endDate.toDateString()}`,
+    `Membership period: ${formatDate(opts.startDate)} – ${formatDate(opts.endDate)}`,
     `Payment reference: ${opts.paymentRef}`,
     ``,
     `View this member in the admin dashboard: ${process.env.WEB_ORIGIN}/admin/members`,

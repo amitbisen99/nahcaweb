@@ -5,11 +5,15 @@ import { auth } from "@/auth";
 import { CONTENT_TYPES, ContentTypeKey } from "@/lib/contentTypes";
 import { listContent } from "@/lib/adminApi";
 import { ContentList } from "@/components/admin/ContentList";
+import { ConferenceVideoFilterBar } from "@/components/ConferenceVideoFilterBar";
+import { filterConferenceVideos, readConferenceVideoFilters } from "@/lib/conferenceVideoFilters";
 
 export default async function ContentListPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ type: string }>;
+  searchParams: Promise<{ q?: string; year?: string }>;
 }) {
   const { type } = await params;
   const config = CONTENT_TYPES[type as ContentTypeKey];
@@ -25,6 +29,10 @@ export default async function ContentListPage({
     items.sort((a, b) => Number(b.id) - Number(a.id));
   }
 
+  const isVideos = config.key === "conference-videos";
+  const filters = readConferenceVideoFilters(await searchParams);
+  const shown = isVideos ? filterConferenceVideos(items, filters) : items;
+
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -37,8 +45,18 @@ export default async function ContentListPage({
         <Button href={`/admin/content/${config.key}/new`}>+ New {config.singularLabel}</Button>
       </div>
 
+      {isVideos && items.length > 0 && (
+        <div className="mt-6">
+          <ConferenceVideoFilterBar filters={filters} basePath={`/admin/content/${config.key}`} />
+        </div>
+      )}
+
       <div className="mt-8">
-        <ContentList config={config} items={items} />
+        {items.length > 0 && shown.length === 0 ? (
+          <p className="text-sm text-black">No videos match your search.</p>
+        ) : (
+          <ContentList config={config} items={shown} />
+        )}
       </div>
     </div>
   );

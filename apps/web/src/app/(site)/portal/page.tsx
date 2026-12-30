@@ -11,6 +11,7 @@ import { MyEventCard } from "@/components/MyEventCard";
 import { TIER_LABELS, PAYMENT_STATUS_STYLES } from "@/lib/membershipLabels";
 import { paymentLabel } from "@/lib/paymentLabel";
 import { formatDate } from "@/lib/formatDate";
+import { upcomingOnly } from "@/lib/schedule";
 
 interface Reminder {
   text: string;
@@ -92,11 +93,7 @@ export default async function PortalDashboardPage({
   const eventRegistrations = eventRegistrationsOrNull ?? [];
   const recentPurchases = payments.slice(0, 5);
   // The next few confirmed events/webinars — dated ones that haven't passed yet, soonest first.
-  const today = new Date().toISOString().slice(0, 10);
-  const upcomingEvents = eventRegistrations
-    .filter((r) => r.status === "active" && r.date !== null && r.date.slice(0, 10) >= today)
-    .sort((a, b) => (a.date as string).localeCompare(b.date as string))
-    .slice(0, 3);
+  const upcomingEvents = upcomingOnly(eventRegistrations.filter((r) => r.status === "active")).slice(0, 3);
   const reminders = [...buildReminders(memberships), ...buildCouponReminders(programmeCoupons)];
   // Set only for a sponsored student's active membership (see the groupId
   // convention on ApiMembership) — they never have a Payment, so the

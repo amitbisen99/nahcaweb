@@ -2,6 +2,7 @@ import Link from "next/link";
 import { auth } from "@/auth";
 import { getAllDonations } from "@/lib/api";
 import { formatDate } from "@/lib/formatDate";
+import { DateField } from "@/components/admin/DateField";
 
 const PAYMENT_STATUS_STYLES: Record<string, string> = {
   succeeded: "bg-forest/10 text-forest",
@@ -65,24 +66,12 @@ export default async function DonationsPage({
             className="rounded-lg border border-ink/20 px-3 py-1.5 text-sm focus:border-brand focus:outline-none"
           />
         </label>
-        <label className="flex flex-col gap-1">
-          <span className="text-xs font-medium text-black">From</span>
-          <input
-            type="date"
-            name="from"
-            defaultValue={from ?? ""}
-            className="rounded-lg border border-ink/20 px-3 py-1.5 text-sm focus:border-brand focus:outline-none"
-          />
-        </label>
-        <label className="flex flex-col gap-1">
-          <span className="text-xs font-medium text-black">To</span>
-          <input
-            type="date"
-            name="to"
-            defaultValue={to ?? ""}
-            className="rounded-lg border border-ink/20 px-3 py-1.5 text-sm focus:border-brand focus:outline-none"
-          />
-        </label>
+        <div className="w-44">
+          <DateField key={from ?? ""} name="from" label="From" currentValue={from ?? null} compact />
+        </div>
+        <div className="w-44">
+          <DateField key={to ?? ""} name="to" label="To" currentValue={to ?? null} compact />
+        </div>
         <button
           type="submit"
           className="rounded-lg bg-brand px-4 py-1.5 text-sm font-semibold text-white hover:bg-brand-dark"

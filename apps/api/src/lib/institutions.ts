@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import { prisma } from "../prisma";
 import { buildInstitutionCodesEmailBody, sendAdminNotification, sendEmail } from "./mailer";
+import { formatDate } from "./formatDate";
 
 // Unambiguous alphabet — no 0/O, 1/I/L — codes get read aloud/typed by hand.
 const CODE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
@@ -81,7 +82,7 @@ export async function renewInstitutionSponsorship(stripeSubscriptionId: string, 
     `Institutional sponsorship renewed — ${sponsorship.user.name}`,
     [
       `${sponsorship.user.name} (${sponsorship.user.email}) renewed their institutional sponsorship for ${sponsorship.seatCount} seat(s).`,
-      `New period: ${startDate.toDateString()} – ${endDate.toDateString()}`,
+      `New period: ${formatDate(startDate)} – ${formatDate(endDate)}`,
       `Invoice: ${invoiceId}`,
     ].join("\n")
   );

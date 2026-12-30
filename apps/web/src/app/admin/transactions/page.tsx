@@ -3,6 +3,7 @@ import { auth } from "@/auth";
 import { getAllTransactions } from "@/lib/api";
 import { formatDate } from "@/lib/formatDate";
 import { PAYMENT_STATUS_STYLES } from "@/lib/membershipLabels";
+import { DateField } from "@/components/admin/DateField";
 
 const PAGE_SIZE = 20;
 
@@ -99,14 +100,12 @@ export default async function TransactionsPage({
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-1">
-          <span className="text-xs font-medium text-black">From</span>
-          <input type="date" name="from" defaultValue={from ?? ""} className={fieldClass} />
-        </label>
-        <label className="flex flex-col gap-1">
-          <span className="text-xs font-medium text-black">To</span>
-          <input type="date" name="to" defaultValue={to ?? ""} className={fieldClass} />
-        </label>
+        <div className="w-44">
+          <DateField key={from ?? ""} name="from" label="From" currentValue={from ?? null} compact />
+        </div>
+        <div className="w-44">
+          <DateField key={to ?? ""} name="to" label="To" currentValue={to ?? null} compact />
+        </div>
         <button type="submit" className="rounded-lg bg-brand px-4 py-1.5 text-sm font-semibold text-white hover:bg-brand-dark">
           Search
         </button>

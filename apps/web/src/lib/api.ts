@@ -317,6 +317,9 @@ export interface ApiMyEventRegistration {
   // Webinars may have no date.
   date: string | null;
   time: string | null;
+  // Webinars only.
+  endTime?: string | null;
+  timezone?: string | null;
   description: string | null;
   // The webinar's Zoom/YouTube link, or the event's external link — only set once the registration is confirmed.
   link: string | null;
@@ -327,6 +330,18 @@ export interface ApiMyEventRegistration {
 export async function getMyEventRegistrations(token: string): Promise<ApiMyEventRegistration[] | null> {
   const data = await apiFetch<{ items: ApiMyEventRegistration[] }>("/event-registrations/me", token);
   return data ? data.items : null;
+}
+
+// What this account would pay for an event/webinar (member or non-member fee).
+// Null if it can't be looked up, e.g. an expired sign-in.
+export async function getMyEventFee(
+  token: string,
+  eventCode: string
+): Promise<{ isMember: boolean; priceCents: number } | null> {
+  return apiFetch<{ isMember: boolean; priceCents: number }>(
+    `/event-registrations/fee/${encodeURIComponent(eventCode)}`,
+    token
+  );
 }
 
 // Whether the logged-in user already has a confirmed registration for this

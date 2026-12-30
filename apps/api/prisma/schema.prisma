@@ -386,6 +386,9 @@ model Event {
   // EventRegistration/Payment when someone clicks Join (see
   // routes/eventRegistrations.ts).
   priceCents       Int?
+  // What signed-in members pay; null = the same as priceCents, which is then
+  // the non-member fee. See lib/eventPricing.ts.
+  memberPriceCents  Int?
   featuredImageUrl String?
   speakers         Json?
   access           WebinarAccess @default(open)
@@ -406,13 +409,20 @@ model Webinar {
   // Optional — webinars didn't always have one. Needed for the "3 days
   // before" reminder email, so a webinar without a date gets no reminder.
   date              DateTime?
+  // Start and end time as text ("3:00 PM"), in `timezone` (an IANA name).
+  // Required by the admin form; older webinars may have none.
   time              String?
+  endTime           String?
+  timezone          String?
   description       String?       @db.Text
   zoomOrYoutubeLink String?
   // Optional fee to join, in cents — null/0 means free. Collected via
   // EventRegistration/Payment when someone clicks Join (see
   // routes/eventRegistrations.ts).
   priceCents        Int?
+  // What signed-in members pay; null = the same as priceCents, which is then
+  // the non-member fee. See lib/eventPricing.ts.
+  memberPriceCents  Int?
   speakerInfo       String?       @db.Text
   speakers          Json?
   featuredImageUrl  String?

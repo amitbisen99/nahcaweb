@@ -12,7 +12,15 @@ async function requireAdminToken() {
   return session.apiToken;
 }
 
-export async function updateMembershipPlan(type: string, formData: FormData) {
+export interface MembershipPlanFormState {
+  error?: string;
+}
+
+export async function updateMembershipPlan(
+  type: string,
+  _prevState: MembershipPlanFormState,
+  formData: FormData
+): Promise<MembershipPlanFormState> {
   const token = await requireAdminToken();
 
   const isInstitutional = type === "institutional";
@@ -33,11 +41,27 @@ export async function updateMembershipPlan(type: string, formData: FormData) {
     payload.minStudents = Number(formData.get("minStudents"));
   }
 
-  await fetch(`${process.env.API_URL}/membership-plans/${type}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-    body: JSON.stringify(payload),
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${process.env.API_URL}/membership-plans/${type}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify(payload),
+    });
+  } catch (err) {
+    console.error(`updateMembershipPlan ${type}: request failed:`, err);
+    return { error: "Couldn't reach the server. Please check your connection and try again." };
+  }
+
+  if (!res.ok) {
+    const data = await res.json().catch(() => null);
+    // Validation errors arrive as { fieldErrors: { field: ["message"] } }.
+    const fields = Object.entries(data?.error?.fieldErrors ?? {})
+      .map(([field, messages]) => `${field}: ${(messages as string[]).join(", ")}`)
+      .join("; ");
+    const message = typeof data?.error === "string" ? data.error : fields || `Request failed with status ${res.status}`;
+    return { error: `Failed to save the plan: ${message}` };
+  }
 
   revalidatePath("/admin/membership-plans");
   revalidatePath(`/admin/membership-plans/${type}`);

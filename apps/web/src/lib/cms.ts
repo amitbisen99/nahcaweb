@@ -1,13 +1,5 @@
 import { fetchJson } from "@/lib/fetchJson";
-
-// Shared by the Event and Webinar detail pages — null/undefined means no
-// fee was set at all (nothing shown), 0 means explicitly free ("Free"),
-// anything else is a dollar amount.
-export function formatEventFee(priceCents: number | null | undefined): string | null {
-  if (priceCents === null || priceCents === undefined) return null;
-  if (priceCents === 0) return "Free";
-  return `$${(priceCents / 100).toFixed(2)}`;
-}
+import { upcomingOnly } from "@/lib/schedule";
 
 export interface CmsSpeaker {
   name: string;
@@ -23,8 +15,9 @@ export interface CmsEvent {
   time: string | null;
   description: string | null;
   registrationLink: string | null;
-  // Cents — null/0 means free. Display-only for now, no payment collected.
+  // Non-member fee in cents (null/0 = free) and member fee — see lib/eventFee.ts.
   priceCents: number | null;
+  memberPriceCents: number | null;
   featuredImageUrl?: string | null;
   speakers?: CmsSpeaker[] | null;
   access: "open" | "members_only";
@@ -38,9 +31,7 @@ export async function getUpcomingEvents(limit = 3, token?: string): Promise<CmsE
     headers: token ? { Authorization: `Bearer ${token}` } : {},
     cache: "no-store",
   });
-  const items = data?.items ?? [];
-  const now = Date.now();
-  return items.filter((e) => new Date(e.date).getTime() >= now).slice(0, limit);
+  return upcomingOnly(data?.items ?? []).slice(0, limit);
 }
 
 export async function getEvent(id: string, token?: string): Promise<CmsEvent | null> {
@@ -59,9 +50,12 @@ export interface CmsWebinar {
   // Optional — set by the admin; also what the 3-day reminder email counts back from.
   date: string | null;
   time: string | null;
+  endTime: string | null;
+  timezone: string | null;
   zoomOrYoutubeLink: string | null;
-  // Cents — null/0 means free. Display-only for now, no payment collected.
+  // Non-member fee in cents (null/0 = free) and member fee — see lib/eventFee.ts.
   priceCents: number | null;
+  memberPriceCents: number | null;
   speakerInfo: string | null;
   speakers?: CmsSpeaker[] | null;
   featuredImageUrl: string | null;
@@ -75,12 +69,12 @@ export interface CmsWebinar {
 // now per-visitor, so it must never go through the shared page/data cache
 // (cache: "no-store") — caching it would risk leaking one member's
 // members-only view to a different, unauthenticated visitor.
-export async function getOpenWebinars(token?: string): Promise<CmsWebinar[]> {
+export async function getUpcomingWebinars(token?: string): Promise<CmsWebinar[]> {
   const data = await fetchJson<{ items: CmsWebinar[] }>(`${process.env.NEXT_PUBLIC_API_URL}/webinars`, {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
     cache: "no-store",
   });
-  return data?.items ?? [];
+  return upcomingOnly(data?.items ?? []);
 }
 
 export interface CmsBoardMember {
@@ -158,7 +152,11 @@ export interface CmsEventInfo {
   type: "event" | "webinar";
   title: string;
   date: string | null;
+  time: string | null;
+  endTime: string | null;
+  timezone: string | null;
   priceCents: number | null;
+  memberPriceCents: number | null;
   published: boolean;
 }
 

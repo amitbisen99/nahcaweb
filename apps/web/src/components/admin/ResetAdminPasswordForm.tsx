@@ -1,16 +1,23 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import { Button } from "@/components/Button";
 import { AdminUserFormState, resetAdminPassword } from "@/app/admin/admin-users/actions";
+import { submitKeepingValues } from "@/lib/keepFormValues";
 
 const initialState: AdminUserFormState = {};
 
 export function ResetAdminPasswordForm({ adminId }: { adminId: number }) {
   const [state, formAction, isPending] = useActionState(resetAdminPassword.bind(null, adminId), initialState);
 
+  // Clear the password once it has been set; keep it if something went wrong.
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (state.success) formRef.current?.reset();
+  }, [state]);
+
   return (
-    <form action={formAction} className="flex flex-col gap-3">
+    <form ref={formRef} action={formAction} onSubmit={submitKeepingValues(formAction)} className="flex flex-col gap-3">
       <label className="flex flex-col gap-1">
         <span className="text-sm font-medium text-black">New password</span>
         <input

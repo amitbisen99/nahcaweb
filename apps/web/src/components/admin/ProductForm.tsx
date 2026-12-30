@@ -6,6 +6,7 @@ import { Button } from "@/components/Button";
 import { RichTextField } from "@/components/admin/RichTextField";
 import { ProductFormState, uploadProductFile, uploadProductThumbnail } from "@/app/admin/store/actions";
 import { StoreProduct } from "@/lib/store";
+import { submitKeepingValues } from "@/lib/keepFormValues";
 
 const initialState: ProductFormState = {};
 
@@ -75,7 +76,7 @@ export function ProductForm({
   }
 
   return (
-    <form action={formAction} className="flex flex-col gap-5">
+    <form action={formAction} onSubmit={submitKeepingValues(formAction)} className="flex flex-col gap-5">
       <label className="flex flex-col gap-1">
         <span className="text-sm font-medium text-black">Type</span>
         <select

@@ -14,6 +14,7 @@ import {
 } from "../lib/mailer";
 import { syncMemberToBrevo } from "../lib/brevoContacts";
 import { signToken } from "./auth";
+import { formatDate } from "../lib/formatDate";
 
 export const institutionsRouter = Router();
 
@@ -110,7 +111,7 @@ async function notifyClaim(memberName: string, memberEmail: string, startDate: D
   await sendEmail({ to: memberEmail, subject: "Your NAHCA membership is active", body });
   await sendAdminNotification(
     `Institution code claimed — ${memberName}`,
-    `${memberName} (${memberEmail}) claimed an institutional sponsorship code.\nMembership period: ${startDate.toDateString()} – ${endDate.toDateString()}`
+    `${memberName} (${memberEmail}) claimed an institutional sponsorship code.\nMembership period: ${formatDate(startDate)} – ${formatDate(endDate)}`
   );
   // Sponsored students are real chaplaincy members (unlike the institution
   // itself, which is a billing contact — see paymentActivation.ts).

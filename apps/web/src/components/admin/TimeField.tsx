@@ -16,10 +16,12 @@ export function TimeField({
   name,
   label,
   currentValue,
+  required,
 }: {
   name: string;
   label: string;
   currentValue?: string | null;
+  required?: boolean;
 }) {
   const initial = parseTime(currentValue);
   const [hour, setHour] = useState(initial.hour);
@@ -34,7 +36,7 @@ export function TimeField({
     <div className="flex flex-col gap-1">
       <span className="text-sm font-medium text-black">{label}</span>
       <div className="flex items-center gap-2">
-        <select value={hour} onChange={(e) => setHour(e.target.value)} className={selectClasses}>
+        <select aria-label={`${label} hour`} required={required} value={hour} onChange={(e) => setHour(e.target.value)} className={selectClasses}>
           <option value="">Hour</option>
           {HOURS.map((h) => (
             <option key={h} value={h}>
@@ -43,7 +45,7 @@ export function TimeField({
           ))}
         </select>
         <span className="text-black">:</span>
-        <select value={minute} onChange={(e) => setMinute(e.target.value)} className={selectClasses}>
+        <select aria-label={`${label} minutes`} required={required} value={minute} onChange={(e) => setMinute(e.target.value)} className={selectClasses}>
           <option value="">Min</option>
           {MINUTES.map((m) => (
             <option key={m} value={m}>
@@ -51,7 +53,7 @@ export function TimeField({
             </option>
           ))}
         </select>
-        <select value={period} onChange={(e) => setPeriod(e.target.value)} className={selectClasses}>
+        <select aria-label={`${label} AM or PM`} value={period} onChange={(e) => setPeriod(e.target.value)} className={selectClasses}>
           <option value="AM">AM</option>
           <option value="PM">PM</option>
         </select>

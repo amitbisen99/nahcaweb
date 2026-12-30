@@ -7,11 +7,13 @@ import { ForgotPasswordModal } from "./ForgotPasswordModal";
 
 const initialState: LoginState = {};
 
-export function LoginForm() {
+// `next` is the event or webinar page to return to after signing in.
+export function LoginForm({ next }: { next?: string }) {
   const [state, formAction, isPending] = useActionState(login, initialState);
 
   return (
     <form action={formAction} className="flex flex-col gap-4">
+      {next && <input type="hidden" name="next" value={next} />}
       <label className="flex flex-col gap-1">
         <span className="text-sm font-medium text-black">Email</span>
         <input

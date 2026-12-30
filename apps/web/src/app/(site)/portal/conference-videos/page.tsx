@@ -1,10 +1,18 @@
 import { auth } from "@/auth";
 import { getMemberConferenceVideos } from "@/lib/api";
 import { getResourceEmbed } from "@/lib/resourceEmbed";
+import { ConferenceVideoFilterBar } from "@/components/ConferenceVideoFilterBar";
+import { filterConferenceVideos, readConferenceVideoFilters } from "@/lib/conferenceVideoFilters";
 
-export default async function PortalConferenceVideosPage() {
+export default async function PortalConferenceVideosPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; year?: string }>;
+}) {
   const session = await auth();
-  const videos = session?.apiToken ? await getMemberConferenceVideos(session.apiToken) : [];
+  const filters = readConferenceVideoFilters(await searchParams);
+  const allVideos = session?.apiToken ? await getMemberConferenceVideos(session.apiToken) : [];
+  const videos = filterConferenceVideos(allVideos, filters);
   const apiUrl = process.env.NEXT_PUBLIC_API_URL;
 
   return (
@@ -12,8 +20,16 @@ export default async function PortalConferenceVideosPage() {
       <h1 className="font-heading text-3xl font-medium text-heading">Conference Videos</h1>
       <p className="mt-2 text-black">Recordings from past NAHCA conferences — a member-only benefit.</p>
 
+      {allVideos.length > 0 && (
+        <div className="mt-6">
+          <ConferenceVideoFilterBar filters={filters} basePath="/portal/conference-videos" />
+        </div>
+      )}
+
       {videos.length === 0 ? (
-        <p className="mt-6 text-sm text-black">No conference videos published yet.</p>
+        <p className="mt-6 text-sm text-black">
+          {allVideos.length === 0 ? "No conference videos published yet." : "No videos match your search."}
+        </p>
       ) : (
         <div className="mt-6 grid gap-6 sm:grid-cols-2">
           {videos.map((video) => {

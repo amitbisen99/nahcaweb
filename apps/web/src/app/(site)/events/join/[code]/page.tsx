@@ -3,12 +3,15 @@ import Link from "next/link";
 import { Container } from "@/components/Container";
 import { auth } from "@/auth";
 import { getEventInfoByCode } from "@/lib/cms";
-import { hasJoinedEvent } from "@/lib/api";
+import { getMyEventFee, hasJoinedEvent } from "@/lib/api";
+import { formatDollars, hasMemberRate } from "@/lib/eventFee";
+import { JoinButton } from "@/components/JoinButton";
+import { MemberFeeNote } from "@/components/MemberFeeNote";
 import { formatDate } from "@/lib/formatDate";
+import { hasEnded } from "@/lib/schedule";
 import { EventJoinForm } from "./EventJoinForm";
 
-// Webinars have no scheduled date and get their own wording; Events keep
-// the "held on" clause. Mirrors JoinButton.tsx's confirmationMessage and
+// Webinars get their own wording; Events keep the "held on" clause. Mirrors JoinButton.tsx's confirmationMessage and
 // the API's buildEventRegistrationEmail — keep all three in sync.
 function confirmationMessage(type: "event" | "webinar", title: string, date: string | null): string {
   if (type === "webinar") {
@@ -31,6 +34,8 @@ export default async function EventJoinPage({
 
   const session = await auth();
   const alreadyJoined = session?.apiToken ? await hasJoinedEvent(session.apiToken, code) : false;
+  const viewerFee = session?.apiToken ? await getMyEventFee(session.apiToken, code) : null;
+  const memberRate = hasMemberRate(eventInfo.priceCents, eventInfo.memberPriceCents);
 
   const backHref = eventInfo.type === "webinar" ? "/events/webinars" : "/events";
   const backLabel = eventInfo.type === "webinar" ? "All Webinars" : "All Events";
@@ -53,6 +58,8 @@ export default async function EventJoinPage({
             <p className="mt-6 max-w-xl rounded-lg border border-forest/30 bg-forest/5 px-4 py-3 text-sm font-medium text-forest">
               {confirmationMessage(eventInfo.type, eventInfo.title, eventInfo.date)}
             </p>
+          ) : hasEnded(eventInfo) ? (
+            <p className="mt-6 text-sm font-medium text-black">This {eventInfo.type} has already taken place.</p>
           ) : (
             <>
               {status === "cancelled" && (
@@ -60,7 +67,32 @@ export default async function EventJoinPage({
                   Your payment was cancelled — you have not been registered. You can try again below.
                 </p>
               )}
-              <EventJoinForm eventCode={code} eventTitle={eventInfo.title} basePriceCents={eventInfo.priceCents} />
+              {memberRate && (
+                <div className="mt-6">
+                  <MemberFeeNote isMember={viewerFee?.isMember ?? null} returnTo={`/events/join/${code}`} />
+                </div>
+              )}
+              {viewerFee ? (
+                // Signed in: register with the account, so the right fee is charged.
+                <div className="mt-6 flex flex-col items-start gap-3">
+                  <p className="text-sm text-black">
+                    Registering as <span className="font-semibold text-heading">{session?.user?.email}</span> — your fee:{" "}
+                    <span className="font-semibold text-heading">
+                      {viewerFee.priceCents === 0 ? "Free" : formatDollars(viewerFee.priceCents)}
+                    </span>
+                  </p>
+                  <JoinButton
+                    eventCode={code}
+                    eventTitle={eventInfo.title}
+                    eventDate={eventInfo.date}
+                    priceCents={viewerFee.priceCents}
+                    isLoggedIn
+                    type={eventInfo.type}
+                  />
+                </div>
+              ) : (
+                <EventJoinForm eventCode={code} eventTitle={eventInfo.title} basePriceCents={eventInfo.priceCents} />
+              )}
             </>
           )}
         </div>

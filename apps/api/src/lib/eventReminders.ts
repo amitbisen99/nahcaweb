@@ -1,5 +1,6 @@
 import { prisma } from "../prisma";
 import { buildEventReminderEmail, sendEmail } from "./mailer";
+import { timeLabel } from "./schedule";
 
 // Emails each registered attendee a reminder once their event or webinar is
 // three days away. Runs daily (see index.ts) plus once at startup to catch up
@@ -36,7 +37,16 @@ async function loadUpcomingTargets(now: Date, horizon: Date): Promise<ReminderTa
     // matched here (null isn't in any range).
     prisma.webinar.findMany({
       where: { published: true, date: { gt: now, lte: horizon } },
-      select: { id: true, eventCode: true, title: true, date: true, time: true, zoomOrYoutubeLink: true },
+      select: {
+        id: true,
+        eventCode: true,
+        title: true,
+        date: true,
+        time: true,
+        endTime: true,
+        timezone: true,
+        zoomOrYoutubeLink: true,
+      },
     }),
   ]);
 
@@ -56,7 +66,7 @@ async function loadUpcomingTargets(now: Date, horizon: Date): Promise<ReminderTa
       type: "webinar",
       title: w.title,
       date: w.date,
-      time: w.time,
+      time: timeLabel(w),
       link: w.zoomOrYoutubeLink || (webOrigin ? `${webOrigin}/events/webinars/${w.id}` : null),
     });
   }

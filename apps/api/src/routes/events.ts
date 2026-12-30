@@ -5,6 +5,8 @@ import { requireAuth, requirePermission, optionalAuth } from "../middleware/auth
 import { asyncHandler } from "../lib/asyncHandler";
 import { speakersSchema } from "../lib/speakers";
 import { createEventCode } from "../lib/eventCodes";
+import { scheduleProblem } from "../lib/schedule";
+import { feeProblem } from "../lib/eventPricing";
 
 // Events now have the same open/members_only visibility rule as Webinars, so
 // this uses the same bespoke-router pattern instead of the generic
@@ -20,6 +22,7 @@ const eventSchema = z.object({
   description: z.string().optional(),
   registrationLink: z.string().optional(),
   priceCents: z.number().int().min(0).nullable().optional(),
+  memberPriceCents: z.number().int().min(0).nullable().optional(),
   featuredImageUrl: z.string().nullable().optional(),
   speakers: speakersSchema,
   access: z.enum(["open", "members_only"]).optional(),
@@ -63,6 +66,8 @@ eventsRouter.post(
   asyncHandler(async (req, res) => {
     const parsed = eventSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+    const problem = scheduleProblem("event", { date: parsed.data.date }) ?? feeProblem(parsed.data);
+    if (problem) return res.status(400).json({ error: problem });
     const eventCode = await createEventCode("EVT");
     const item = await prisma.event.create({ data: { ...parsed.data, eventCode } });
     res.status(201).json({ item });
@@ -76,6 +81,14 @@ eventsRouter.put(
   asyncHandler(async (req, res) => {
     const parsed = eventSchema.partial().safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+    // Publishing alone sends neither a date nor fees, so there is nothing to check.
+    if (Object.keys(parsed.data).some((key) => key !== "published")) {
+      const existing = await prisma.event.findUnique({ where: { id: Number(req.params.id) } });
+      if (!existing) return res.status(404).json({ error: "Not found" });
+      const merged = { ...existing, ...parsed.data };
+      const problem = scheduleProblem("event", { date: merged.date }, { date: existing.date }) ?? feeProblem(merged);
+      if (problem) return res.status(400).json({ error: problem });
+    }
     const item = await prisma.event.update({ where: { id: Number(req.params.id) }, data: parsed.data });
     res.json({ item });
   })

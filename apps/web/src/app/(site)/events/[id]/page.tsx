@@ -5,9 +5,12 @@ import { AddToCalendar } from "@/components/AddToCalendar";
 import { SpeakerCards } from "@/components/SpeakerCards";
 import { JoinButton } from "@/components/JoinButton";
 import { auth } from "@/auth";
-import { getEvent, formatEventFee } from "@/lib/cms";
-import { hasJoinedEvent } from "@/lib/api";
+import { getEvent } from "@/lib/cms";
+import { getMyEventFee, hasJoinedEvent } from "@/lib/api";
+import { feeSummary, hasMemberRate } from "@/lib/eventFee";
+import { MemberFeeNote } from "@/components/MemberFeeNote";
 import { formatDate } from "@/lib/formatDate";
+import { hasEnded } from "@/lib/schedule";
 
 export default async function EventDetailPage({
   params,
@@ -18,6 +21,9 @@ export default async function EventDetailPage({
   const session = await auth();
   const event = await getEvent(id, session?.apiToken);
   if (!event) notFound();
+  const ended = hasEnded(event);
+  const fee = feeSummary(event.priceCents, event.memberPriceCents);
+  const viewerFee = session?.apiToken ? await getMyEventFee(session.apiToken, event.eventCode) : null;
   const alreadyJoined = session?.apiToken ? await hasJoinedEvent(session.apiToken, event.eventCode) : false;
 
   return (
@@ -46,8 +52,11 @@ export default async function EventDetailPage({
               {formatDate(event.date)} {event.time ? `· ${event.time}` : ""}
             </p>
             <h1 className="mt-1 font-heading text-3xl font-medium text-heading">{event.title}</h1>
-            {formatEventFee(event.priceCents) && (
-              <p className="mt-1 text-sm font-semibold text-brand-dark">{formatEventFee(event.priceCents)}</p>
+            {fee && <p className="mt-1 text-sm font-semibold text-brand-dark">{fee}</p>}
+            {!ended && !alreadyJoined && hasMemberRate(event.priceCents, event.memberPriceCents) && (
+              <div className="mt-1">
+                <MemberFeeNote isMember={viewerFee?.isMember ?? null} returnTo={`/events/${event.id}`} />
+              </div>
             )}
 
             {event.description && (
@@ -61,12 +70,14 @@ export default async function EventDetailPage({
               <SpeakerCards speakers={event.speakers} />
             )}
 
+            {ended && <p className="mt-8 text-sm font-medium text-black">This event has already taken place.</p>}
+            {!ended && (
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <JoinButton
                 eventCode={event.eventCode}
                 eventTitle={event.title}
                 eventDate={event.date}
-                priceCents={event.priceCents}
+                priceCents={viewerFee?.priceCents ?? event.priceCents}
                 isLoggedIn={Boolean(session?.apiToken)}
                 type="event"
                 alreadyJoined={alreadyJoined}
@@ -82,6 +93,7 @@ export default async function EventDetailPage({
                 triggerClassName="inline-flex items-center justify-center gap-1.5 rounded-lg bg-brand px-6 py-3 font-body text-sm font-semibold text-white transition-colors duration-200 hover:bg-brand-dark"
               />
             </div>
+            )}
           </div>
         </div>
       </Container>

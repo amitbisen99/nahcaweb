@@ -5,6 +5,7 @@ import { Button } from "@/components/Button";
 import { inputClass } from "@/components/MemberProfileFormFields";
 import { quickJoinEvent } from "@/app/(site)/events/actions";
 import { formatDate } from "@/lib/formatDate";
+import { formatDollars } from "@/lib/eventFee";
 
 // Webinars have no scheduled date and get their own wording; Events keep
 // the "held on" clause. Mirrors buildEventRegistrationEmail on the
@@ -177,9 +178,9 @@ export function JoinButton({
             <p className="mt-1 text-sm text-black">
               {eventTitle} —{" "}
               {appliedCoupon && (
-                <span className="text-black/50 line-through">${(baseCents / 100).toFixed(0)} </span>
+                <span className="text-black/50 line-through">{formatDollars(baseCents)} </span>
               )}
-              <span className="font-semibold text-heading">${(finalPriceCents / 100).toFixed(0)}</span>
+              <span className="font-semibold text-heading">{formatDollars(finalPriceCents)}</span>
             </p>
 
             <div className="mt-4">
@@ -233,7 +234,7 @@ export function JoinButton({
                 disabled={pending}
                 className="rounded-lg bg-brand px-5 py-2.5 text-sm font-medium text-white hover:bg-brand-dark disabled:opacity-50"
               >
-                {pending ? "Redirecting to checkout…" : `Continue to Payment — $${(finalPriceCents / 100).toFixed(0)}`}
+                {pending ? "Redirecting to checkout…" : `Continue to Payment — ${formatDollars(finalPriceCents)}`}
               </button>
             </div>
           </div>

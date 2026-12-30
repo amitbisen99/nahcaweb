@@ -27,11 +27,11 @@ function excerptOf(html: string, max = EXCERPT_LENGTH): string {
 // a text date, so it's intentionally left in its own short format rather
 // than switched to the site-wide MM/DD/YYYY used for actual date text.
 function monthLabel(date: string): string {
-  return new Date(date).toLocaleDateString("en-US", { month: "short" }).toUpperCase();
+  return new Date(date).toLocaleDateString("en-US", { month: "short", timeZone: "UTC" }).toUpperCase();
 }
 
 function dayLabel(date: string): string {
-  return new Date(date).toLocaleDateString("en-US", { day: "numeric" });
+  return new Date(date).toLocaleDateString("en-US", { day: "numeric", timeZone: "UTC" });
 }
 
 export function EventCards({ events }: { events: CmsEvent[] }) {

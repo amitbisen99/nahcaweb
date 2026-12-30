@@ -2,11 +2,11 @@ import { Container } from "@/components/Container";
 import { EventBanner } from "@/components/EventBanner";
 import { WebinarCards } from "@/components/WebinarCards";
 import { auth } from "@/auth";
-import { getOpenWebinars } from "@/lib/cms";
+import { getUpcomingWebinars } from "@/lib/cms";
 
 export default async function WebinarsPage() {
   const session = await auth();
-  const webinars = await getOpenWebinars(session?.apiToken);
+  const webinars = await getUpcomingWebinars(session?.apiToken);
 
   return (
     <>
@@ -23,8 +23,8 @@ export default async function WebinarsPage() {
             <WebinarCards webinars={webinars} />
           ) : (
             <p className="mt-8 text-sm text-black">
-              No webinars published yet — upcoming webinar dates and registration links will
-              appear here.
+              No upcoming webinars right now — new dates and registration links will appear
+              here.
             </p>
           )}
         </div>

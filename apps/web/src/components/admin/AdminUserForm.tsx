@@ -5,6 +5,7 @@ import { Button } from "@/components/Button";
 import { AdminUserFormState } from "@/app/admin/admin-users/actions";
 import { ADMIN_PERMISSIONS } from "@/lib/adminPermissions";
 import { AdminUser } from "@/lib/adminUsers";
+import { submitKeepingValues } from "@/lib/keepFormValues";
 
 const initialState: AdminUserFormState = {};
 
@@ -27,7 +28,7 @@ export function AdminUserForm({
   const isSuper = access === "super";
 
   return (
-    <form action={formAction} className="flex flex-col gap-5">
+    <form action={formAction} onSubmit={submitKeepingValues(formAction)} className="flex flex-col gap-5">
       <label className="flex flex-col gap-1">
         <span className="text-sm font-medium text-black">Name</span>
         <input type="text" name="name" required defaultValue={admin?.name} className={inputClass} />

@@ -8,6 +8,7 @@ import {
   PRIMARY_ROLES,
 } from "@/lib/memberProfileFields";
 import { Section, fieldLabelClass, inputClass } from "@/components/MemberProfileFormFields";
+import { formatDollars } from "@/lib/eventFee";
 
 // Guest registration (no account is created), so it's a short form: name,
 // pronouns, email, primary role, how they heard about NAHCA, and a coupon.
@@ -85,7 +86,7 @@ export function EventJoinForm({
   }
 
   const finalPriceCents = discountedPriceCents(baseCents, appliedCoupon);
-  const computedPrice = `$${(finalPriceCents / 100).toFixed(0)}`;
+  const computedPrice = formatDollars(finalPriceCents);
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -135,7 +136,7 @@ export function EventJoinForm({
     <div className="mt-10 w-full max-w-3xl">
       <p className="text-sm text-black">
         Registering for <span className="font-semibold text-heading">{eventTitle}</span> —{" "}
-        {appliedCoupon && <span className="text-black/50 line-through">${(baseCents / 100).toFixed(0)} </span>}
+        {appliedCoupon && <span className="text-black/50 line-through">{formatDollars(baseCents)} </span>}
         {computedPrice}
       </p>
 

@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import type { CmsWebinar } from "@/lib/cms";
+import { formatDate } from "@/lib/formatDate";
+import { timeLabel } from "@/lib/schedule";
 import { SpeakerAvatarStack } from "./SpeakerCards";
 import { RevealGroup, RevealItem } from "./Reveal";
 
@@ -32,6 +34,7 @@ export function WebinarCards({ webinars }: { webinars: CmsWebinar[] }) {
           : CARD_IMAGES[index % CARD_IMAGES.length];
         const speakers = webinar.speakers ?? [];
         const isOpen = openIndex === index;
+        const when = [webinar.date ? formatDate(webinar.date) : null, timeLabel(webinar)].filter(Boolean).join(" · ");
 
         return (
         <RevealItem
@@ -69,7 +72,10 @@ export function WebinarCards({ webinars }: { webinars: CmsWebinar[] }) {
           <div
             className={`absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-6 transition-opacity duration-300 group-hover:opacity-0 ${isOpen ? "opacity-0" : "opacity-100"}`}
           >
-            <h3 className="font-heading text-lg font-semibold text-white">{webinar.title}</h3>
+            <div className="min-w-0">
+              <h3 className="font-heading text-lg font-semibold text-white">{webinar.title}</h3>
+              <p className="mt-1 text-[13px] font-medium text-white/85">{when}</p>
+            </div>
             {speakers.length > 0 && <SpeakerAvatarStack speakers={speakers} />}
           </div>
 
@@ -85,6 +91,7 @@ export function WebinarCards({ webinars }: { webinars: CmsWebinar[] }) {
             className={`absolute inset-0 flex flex-col justify-center overflow-hidden bg-navy/95 p-6 transition-opacity duration-300 group-hover:opacity-100 ${isOpen ? "opacity-100" : "opacity-0"}`}
           >
             <h3 className="font-heading text-[20px] font-semibold text-white">{webinar.title}</h3>
+            <p className="mt-1 text-[13px] font-medium text-white/70">{when}</p>
             {webinar.description && (
               <p className="mt-2 text-[15px] leading-snug text-white/90">
                 {excerptOf(webinar.description)}

@@ -23,8 +23,14 @@ import {
 import { htmlToPlainText, substituteTagsHtml, substituteTagsPlain } from "../lib/receiptEmail";
 import { formatDate } from "../lib/formatDate";
 import { uploadsDir } from "../lib/uploadsDir";
+import { hasEnded } from "../lib/schedule";
+import { eventFeeCents, hasCurrentMembership } from "../lib/eventPricing";
 
 export const eventRegistrationsRouter = Router();
+
+function endedMessage(type: "event" | "webinar") {
+  return `This ${type} has already taken place.`;
+}
 
 function alreadyJoinedMessage(type: "event" | "webinar") {
   return `You have already joined this ${type}.`;
@@ -54,6 +60,21 @@ eventRegistrationsRouter.get(
       return res.status(404).json({ error: "Event not found" });
     }
     res.json({ item: eventInfo });
+  })
+);
+
+// What the signed-in account would pay. The website only displays this; the
+// join routes below work the fee out again themselves.
+eventRegistrationsRouter.get(
+  "/fee/:code",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const eventInfo = await findEventOrWebinarByCode(req.params.code);
+    if (!eventInfo || !eventInfo.published) {
+      return res.status(404).json({ error: "Event not found" });
+    }
+    const isMember = await hasCurrentMembership(req.auth!.userId);
+    res.json({ isMember, priceCents: eventFeeCents(eventInfo, isMember) });
   })
 );
 
@@ -133,11 +154,14 @@ eventRegistrationsRouter.post(
       return res.status(404).json({ error: "Event not found" });
     }
 
+    if (hasEnded(eventInfo)) return res.status(400).json({ error: endedMessage(eventInfo.type) });
+
     if (await findConfirmedRegistration(eventCode, email)) {
       return res.status(409).json({ error: alreadyJoinedMessage(eventInfo.type) });
     }
 
-    const basePriceCents = eventInfo.priceCents ?? 0;
+    // A guest always pays the non-member fee — members get theirs by signing in.
+    const basePriceCents = eventFeeCents(eventInfo, false);
 
     let couponId: number | null = null;
     let priceCents = basePriceCents;
@@ -195,9 +219,8 @@ eventRegistrationsRouter.post(
   })
 );
 
-// Existing logged-in member — no form to re-fill (we already have their
-// account info), but they pay the same fee a guest would (client's
-// explicit requirement — this used to be free for members, no longer is).
+// Signed-in account — no form to re-fill (we already have their details). A
+// current member pays the member fee, anyone else the non-member fee.
 // A paid join accepts the same optional coupon a guest can enter (the
 // client's "have a coupon?" popup on the Join button, see JoinButton.tsx —
 // applied the same way findValidCoupon/applyCouponDiscount handle it for
@@ -226,11 +249,13 @@ eventRegistrationsRouter.post(
     const user = await prisma.user.findUnique({ where: { id: req.auth!.userId } });
     if (!user) return res.status(404).json({ error: "User not found" });
 
+    if (hasEnded(eventInfo)) return res.status(400).json({ error: endedMessage(eventInfo.type) });
+
     if (await findConfirmedRegistration(eventCode, user.email, user.id)) {
       return res.status(409).json({ error: alreadyJoinedMessage(eventInfo.type) });
     }
 
-    const basePriceCents = eventInfo.priceCents ?? 0;
+    const basePriceCents = eventFeeCents(eventInfo, await hasCurrentMembership(user.id));
 
     if (basePriceCents === 0) {
       const registration = await prisma.eventRegistration.create({
@@ -248,6 +273,8 @@ eventRegistrationsRouter.post(
         title: eventInfo.title,
         date: eventInfo.date,
         time: eventInfo.time,
+        endTime: eventInfo.endTime,
+        timezone: eventInfo.timezone,
         pageUrl: eventPageUrl(eventInfo.type, eventInfo.id),
         joinLink: details?.joinLink ?? null,
         description: details?.description ?? null,
@@ -386,6 +413,8 @@ eventRegistrationsRouter.get(
           title: webinar.title,
           date: webinar.date,
           time: webinar.time,
+          endTime: webinar.endTime,
+          timezone: webinar.timezone,
           description: webinar.description,
           link: r.status === "active" ? webinar.zoomOrYoutubeLink : null,
         });

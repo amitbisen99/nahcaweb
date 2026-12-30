@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AddToCalendar } from "@/components/AddToCalendar";
 import { formatDate } from "@/lib/formatDate";
+import { hasEnded, timeLabel } from "@/lib/schedule";
 import type { ApiMyEventRegistration } from "@/lib/api";
 
 // One event/webinar the member registered for, on the portal's
@@ -8,8 +9,8 @@ import type { ApiMyEventRegistration } from "@/lib/api";
 export function MyEventCard({ item }: { item: ApiMyEventRegistration }) {
   const isWebinar = item.type === "webinar";
   const detailHref = isWebinar ? `/events/webinars/${item.id}` : `/events/${item.id}`;
-  // Event dates are a bare date (midnight UTC), so compare as YYYY-MM-DD.
-  const upcoming = item.date !== null && item.date.slice(0, 10) >= new Date().toISOString().slice(0, 10);
+  const upcoming = item.date !== null && !hasEnded(item);
+  const times = timeLabel(item);
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink/10 bg-white p-4">
@@ -28,7 +29,7 @@ export function MyEventCard({ item }: { item: ApiMyEventRegistration }) {
           {item.title}
         </Link>
         <p className="text-sm text-black">
-          {item.date ? `${formatDate(item.date)}${item.time ? ` · ${item.time}` : ""}` : "Date to be announced"}
+          {item.date ? `${formatDate(item.date)}${times ? ` · ${times}` : ""}` : "Date to be announced"}
         </p>
       </div>
 
@@ -50,6 +51,8 @@ export function MyEventCard({ item }: { item: ApiMyEventRegistration }) {
               description: item.description,
               date: item.date,
               time: item.time,
+              endTime: item.endTime,
+              timezone: item.timezone,
               url: item.link ?? `${process.env.NEXTAUTH_URL ?? ""}${detailHref}`,
             }}
           />

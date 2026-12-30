@@ -8,6 +8,7 @@ import { RESOURCE_PAGES, RESOURCE_SECTIONS } from "@/lib/resourceSections";
 import { ContentFileField } from "./ContentFileField";
 import { DateField } from "./DateField";
 import { RichTextField } from "./RichTextField";
+import { submitKeepingValues } from "@/lib/keepFormValues";
 
 const initialState: ResourceFormState = {};
 
@@ -104,7 +105,7 @@ export function ResourceForm({
     setter((current) => (checked ? [...current, slug] : current.filter((s) => s !== slug)));
 
   return (
-    <form action={formAction} className="flex flex-col gap-5">
+    <form action={formAction} onSubmit={submitKeepingValues(formAction)} className="flex flex-col gap-5">
       <label className="flex flex-col gap-1">
         <span className="text-sm font-medium text-black">Title</span>
         <input type="text" name="title" required defaultValue={item?.title ?? ""} className={INPUT_CLASS} />

@@ -48,7 +48,12 @@ export interface EventOrWebinarSummary {
   // Events always have a date; a webinar's is optional, so this can be null.
   date: Date | null;
   time: string | null;
+  // Webinars only.
+  endTime: string | null;
+  timezone: string | null;
+  // The non-member fee, and the member fee (see lib/eventPricing.ts).
   priceCents: number | null;
+  memberPriceCents: number | null;
   published: boolean;
 }
 
@@ -69,7 +74,10 @@ export async function findEventOrWebinarByCode(code: string): Promise<EventOrWeb
       title: event.title,
       date: event.date,
       time: event.time,
+      endTime: null,
+      timezone: null,
       priceCents: event.priceCents,
+      memberPriceCents: event.memberPriceCents,
       published: event.published,
     };
   }
@@ -80,7 +88,10 @@ export async function findEventOrWebinarByCode(code: string): Promise<EventOrWeb
       title: webinar.title,
       date: webinar.date,
       time: webinar.time,
+      endTime: webinar.endTime,
+      timezone: webinar.timezone,
       priceCents: webinar.priceCents,
+      memberPriceCents: webinar.memberPriceCents,
       published: webinar.published,
     };
   }

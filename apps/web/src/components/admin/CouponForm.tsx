@@ -5,6 +5,7 @@ import { AdminCoupon } from "@/lib/adminApi";
 import { CouponFormState } from "@/app/admin/coupons/actions";
 import { Button } from "@/components/Button";
 import { DateField } from "./DateField";
+import { submitKeepingValues } from "@/lib/keepFormValues";
 
 const initialState: CouponFormState = {};
 
@@ -55,7 +56,13 @@ export function CouponForm({
   }
 
   return (
-    <form action={formAction} onSubmit={handleSubmit} className="flex flex-col gap-5">
+    <form
+      action={formAction}
+      onSubmit={(e) => {
+        handleSubmit(e);
+        submitKeepingValues(formAction)(e);
+      }}
+      className="flex flex-col gap-5">
       <label className="flex flex-col gap-1">
         <span className="text-sm font-medium text-black">Coupon name</span>
         <input

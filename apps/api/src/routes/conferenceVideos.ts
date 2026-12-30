@@ -39,7 +39,9 @@ conferenceVideosRouter.get(
     const isAdmin = req.auth?.role === "admin";
     const items = await prisma.conferenceVideo.findMany({
       where: isAdmin ? undefined : { published: true },
-      orderBy: { createdAt: "desc" },
+      // Newest conference first; within a year, the latest upload first. Videos
+      // with no year sort to the end.
+      orderBy: [{ year: "desc" }, { createdAt: "desc" }],
     });
     res.json({ items });
   })

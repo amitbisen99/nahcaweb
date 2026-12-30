@@ -1,8 +1,12 @@
+import { parseTime, utcRange } from "./schedule";
+
 export interface CalendarEventInput {
   title: string;
   description?: string | null;
   date: string;
   time?: string | null;
+  endTime?: string | null;
+  timezone?: string | null;
   url?: string | null;
 }
 
@@ -24,14 +28,6 @@ function utcStamp(d: Date): string {
   )}${pad(d.getUTCSeconds())}Z`;
 }
 
-function parseTimeString(time: string): { hour: number; minute: number } | null {
-  const match = /^(\d{1,2}):(\d{2})\s*(AM|PM)$/i.exec(time.trim());
-  if (!match) return null;
-  let hour = Number(match[1]) % 12;
-  if (match[3].toUpperCase() === "PM") hour += 12;
-  return { hour, minute: Number(match[2]) };
-}
-
 export function buildCalendarLinks(event: CalendarEventInput) {
   const base = new Date(event.date);
   const y = base.getUTCFullYear();
@@ -47,13 +43,21 @@ export function buildCalendarLinks(event: CalendarEventInput) {
   let icsEnd: string;
   let allDay = false;
 
-  const parsedTime = event.time ? parseTimeString(event.time) : null;
+  const parsedTime = parseTime(event.time);
+  const parsedEnd = parseTime(event.endTime);
+  // With a known timezone the entry is a real (UTC) moment.
+  const range = utcRange(event);
 
-  if (parsedTime) {
+  if (range) {
+    icsStart = utcStamp(new Date(range.start));
+    icsEnd = utcStamp(new Date(range.end));
+    googleDates = `${icsStart}/${icsEnd}`;
+  } else if (parsedTime) {
     const { hour: hh, minute: mm } = parsedTime;
     const start = `${y}${pad(m + 1)}${pad(day)}T${pad(hh)}${pad(mm)}00`;
     const endDate = new Date(y, m, day, hh, mm);
-    endDate.setHours(endDate.getHours() + 1);
+    if (parsedEnd) endDate.setHours(parsedEnd.hour, parsedEnd.minute);
+    else endDate.setHours(endDate.getHours() + 1);
     const end = `${endDate.getFullYear()}${pad(endDate.getMonth() + 1)}${pad(endDate.getDate())}T${pad(
       endDate.getHours()
     )}${pad(endDate.getMinutes())}00`;

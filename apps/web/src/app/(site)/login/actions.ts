@@ -8,11 +8,16 @@ export interface LoginState {
 }
 
 export async function login(_prevState: LoginState, formData: FormData): Promise<LoginState> {
+  // Only ever send someone back to an event or webinar page on this site, never
+  // to whatever address a crafted link might put in `next`.
+  const next = String(formData.get("next") ?? "");
+  const returnTo = /^\/events\/[A-Za-z0-9\/-]+$/.test(next) ? next : "/post-login";
+
   try {
     await signIn("credentials", {
       email: formData.get("email"),
       password: formData.get("password"),
-      redirectTo: "/post-login",
+      redirectTo: returnTo,
     });
     return {};
   } catch (error) {

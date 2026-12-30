@@ -235,6 +235,8 @@ export async function activatePayment(paymentId: number, stripeRef: string, stri
         title: eventInfo.title,
         date: eventInfo.date,
         time: eventInfo.time,
+        endTime: eventInfo.endTime,
+        timezone: eventInfo.timezone,
         pageUrl: eventPageUrl(eventInfo.type, eventInfo.id),
         joinLink: eventInfo.joinLink,
         description: eventInfo.description,

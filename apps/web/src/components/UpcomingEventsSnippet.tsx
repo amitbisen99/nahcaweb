@@ -8,11 +8,11 @@ import { ChevronIcon } from "./icons";
 // its own short format rather than the site-wide MM/DD/YYYY used for
 // actual date text.
 function monthLabel(date: string): string {
-  return new Date(date).toLocaleDateString("en-US", { month: "short" }).toUpperCase();
+  return new Date(date).toLocaleDateString("en-US", { month: "short", timeZone: "UTC" }).toUpperCase();
 }
 
 function dayLabel(date: string): string {
-  return new Date(date).toLocaleDateString("en-US", { day: "numeric" });
+  return new Date(date).toLocaleDateString("en-US", { day: "numeric", timeZone: "UTC" });
 }
 
 export function UpcomingEventsSnippet({ events }: { events: CmsEvent[] }) {

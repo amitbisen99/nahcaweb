@@ -3,6 +3,7 @@ import { auth } from "@/auth";
 import { AllUsersFilters, UserKind, allUsersQuery, getAllUsers } from "@/lib/adminUsers";
 import { EyeIcon } from "@/components/admin/icons";
 import { formatDate } from "@/lib/formatDate";
+import { DateField } from "@/components/admin/DateField";
 
 const PAGE_SIZE = 10;
 
@@ -109,14 +110,12 @@ export default async function AllUsersPage({
             <option value="no">Not subscribed</option>
           </select>
         </label>
-        <label className="flex flex-col gap-1">
-          <span className="text-xs font-medium text-black">Joined from</span>
-          <input type="date" name="from" defaultValue={filters.from ?? ""} className={fieldClass} />
-        </label>
-        <label className="flex flex-col gap-1">
-          <span className="text-xs font-medium text-black">Joined to</span>
-          <input type="date" name="to" defaultValue={filters.to ?? ""} className={fieldClass} />
-        </label>
+        <div className="w-44">
+          <DateField key={filters.from ?? ""} name="from" label="Joined from" currentValue={filters.from ?? null} compact />
+        </div>
+        <div className="w-44">
+          <DateField key={filters.to ?? ""} name="to" label="Joined to" currentValue={filters.to ?? null} compact />
+        </div>
         <button
           type="submit"
           className="rounded-lg bg-brand px-4 py-1.5 text-sm font-semibold text-white hover:bg-brand-dark"

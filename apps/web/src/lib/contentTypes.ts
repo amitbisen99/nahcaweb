@@ -5,6 +5,8 @@ export type ContentTypeKey =
   | "board"
   | "partners";
 
+import { TIMEZONES } from "./schedule";
+
 export interface SelectOption {
   value: string;
   label: string;
@@ -31,6 +33,8 @@ export interface FieldConfig {
   uploadLabel?: string;
   options?: (string | SelectOption)[];
   helpText?: string;
+  // For "date" fields: days before today can't be picked.
+  noPast?: boolean;
 }
 
 export interface ContentTypeConfig {
@@ -39,9 +43,6 @@ export interface ContentTypeConfig {
   singularLabel: string;
   titleField: string;
   fields: FieldConfig[];
-  // New items start with Published ticked (used where a draft would just look
-  // like "my item isn't showing on the website").
-  defaultPublished?: boolean;
 }
 
 export const CONTENT_TYPES: Record<ContentTypeKey, ContentTypeConfig> = {
@@ -52,13 +53,19 @@ export const CONTENT_TYPES: Record<ContentTypeKey, ContentTypeConfig> = {
     titleField: "title",
     fields: [
       { name: "title", label: "Title", type: "text", required: true },
-      { name: "date", label: "Date", type: "date", required: true },
+      { name: "date", label: "Date", type: "date", required: true, noPast: true },
       { name: "time", label: "Time", type: "time" },
       { name: "description", label: "Description", type: "richtext" },
       { name: "registrationLink", label: "Registration Link", type: "text" },
       {
+        name: "memberPriceCents",
+        label: "Member Event Fee (USD)",
+        type: "currency",
+        helpText: "What signed-in members pay. Leave blank to charge the non-member fee; enter 0 to make it free for members.",
+      },
+      {
         name: "priceCents",
-        label: "Event Fee (USD)",
+        label: "Non-Member Event Fee (USD)",
         type: "currency",
         helpText: "Leave blank for a free event.",
       },
@@ -93,14 +100,30 @@ export const CONTENT_TYPES: Record<ContentTypeKey, ContentTypeConfig> = {
         name: "date",
         label: "Date",
         type: "date",
-        helpText: "Attendees are emailed a reminder 3 days before this date. A webinar with no date gets no reminder.",
+        required: true,
+        noPast: true,
+        helpText: "Attendees are emailed a reminder 3 days before this date.",
       },
-      { name: "time", label: "Time", type: "time" },
+      { name: "time", label: "Start Time", type: "time", required: true },
+      { name: "endTime", label: "End Time", type: "time", required: true },
+      {
+        name: "timezone",
+        label: "Time Zone",
+        type: "select",
+        required: true,
+        options: TIMEZONES.map(({ value, label }) => ({ value, label })),
+      },
       { name: "description", label: "Description", type: "richtext" },
       { name: "zoomOrYoutubeLink", label: "Zoom / YouTube Link", type: "text" },
       {
+        name: "memberPriceCents",
+        label: "Member Event Fee (USD)",
+        type: "currency",
+        helpText: "What signed-in members pay. Leave blank to charge the non-member fee; enter 0 to make it free for members.",
+      },
+      {
         name: "priceCents",
-        label: "Event Fee (USD)",
+        label: "Non-Member Event Fee (USD)",
         type: "currency",
         helpText: "Leave blank for a free webinar.",
       },
@@ -179,7 +202,6 @@ export const CONTENT_TYPES: Record<ContentTypeKey, ContentTypeConfig> = {
     ],
   },
   partners: {
-    defaultPublished: true,
     key: "partners",
     label: "Organizational Partners",
     singularLabel: "Partner",

@@ -1,5 +1,7 @@
 import { buildCalendarEntry } from "./calendarLinks";
 import type { EmailAttachment } from "./mailer";
+import { formatDate } from "./formatDate";
+import { timeLabel } from "./schedule";
 
 // The "you're registered" email sent when someone joins an event or webinar —
 // a guest, a general user or a member alike (see activatePayment and
@@ -11,25 +13,14 @@ function escapeHtml(text: string): string {
   return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
-// Event/webinar dates are a bare calendar day (midnight UTC from the admin's
-// date picker), so format in UTC — the server's own timezone could show the
-// previous day.
-function formatDay(date: Date): string {
-  return date.toLocaleDateString("en-US", {
-    weekday: "long",
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-    timeZone: "UTC",
-  });
-}
-
 export function buildEventRegistrationEmail(opts: {
   attendeeName: string;
   type: "event" | "webinar";
   title: string;
   date: Date | null;
   time: string | null;
+  endTime?: string | null;
+  timezone?: string | null;
   // The event/webinar's own page on the website.
   pageUrl: string | null;
   // The webinar's Zoom/YouTube link — webinars only, never an event.
@@ -41,8 +32,9 @@ export function buildEventRegistrationEmail(opts: {
   const isWebinar = opts.type === "webinar";
   const kindLabel = isWebinar ? "Webinar" : "Event";
   const org = process.env.ORG_NAME ?? "";
-  const dayLabel = opts.date ? formatDay(opts.date) : null;
+  const dayLabel = opts.date ? formatDate(opts.date) : null;
   const joinLink = isWebinar ? opts.joinLink : null;
+  const times = timeLabel(opts);
 
   const confirmation = isWebinar
     ? `You successfully registered for the webinar '${opts.title}'.`
@@ -55,6 +47,8 @@ export function buildEventRegistrationEmail(opts: {
         description: opts.description,
         date: opts.date,
         time: opts.time,
+        endTime: opts.endTime,
+        timezone: opts.timezone,
         url: joinLink ?? opts.pageUrl,
       })
     : null;
@@ -73,7 +67,7 @@ export function buildEventRegistrationEmail(opts: {
     `${kindLabel}: ${opts.title}`,
     ...(opts.pageUrl ? [`Details: ${opts.pageUrl}`] : []),
     ...(dayLabel ? [`Date: ${dayLabel}`] : []),
-    ...(opts.time ? [`Time: ${opts.time}`] : []),
+    ...(times ? [`Time: ${times}`] : []),
     ...(joinLink ? [`Webinar link: ${joinLink}`] : []),
     ...(calendar
       ? [
@@ -88,7 +82,7 @@ export function buildEventRegistrationEmail(opts: {
 
   const rows: string[] = [];
   if (dayLabel) rows.push(`<tr><td style="padding:2px 12px 2px 0;color:#555;">Date</td><td>${escapeHtml(dayLabel)}</td></tr>`);
-  if (opts.time) rows.push(`<tr><td style="padding:2px 12px 2px 0;color:#555;">Time</td><td>${escapeHtml(opts.time)}</td></tr>`);
+  if (times) rows.push(`<tr><td style="padding:2px 12px 2px 0;color:#555;">Time</td><td>${escapeHtml(times)}</td></tr>`);
   if (joinLink) {
     rows.push(
       `<tr><td style="padding:2px 12px 2px 0;color:#555;">Webinar link</td><td><a href="${escapeHtml(joinLink)}">${escapeHtml(joinLink)}</a></td></tr>`

@@ -32,7 +32,7 @@ export default async function EventsPage() {
             <EventCards events={events} />
           ) : (
             <p className="mt-8 text-sm text-black">
-              No events published yet — once events are added in the CMS, they&apos;ll appear here automatically.
+              No upcoming events right now — new events will appear here as they&apos;re announced.
             </p>
           )}
         </div>

@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { RichTextField } from "@/components/admin/RichTextField";
 import { fieldLabelClass, inputClass } from "@/components/MemberProfileFormFields";
 import { sendReceiptEmail, SendReceiptEmailState } from "./actions";
+import { submitKeepingValues } from "@/lib/keepFormValues";
 
 const TAGS = [
   { label: "Attendee Name", value: "{{name}}" },
@@ -24,8 +24,16 @@ export function SendReceiptEmailForm({ eventCode, activeCount }: { eventCode: st
   const [state, formAction, isPending] = useActionState(action, initialState);
   const [attachmentTooLarge, setAttachmentTooLarge] = useState(false);
 
+  // After a send, empty the subject and attachment so the same email isn't sent
+  // twice by accident. After an error, everything stays.
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (state.result) formRef.current?.reset();
+  }, [state]);
+
   return (
     <form
+      ref={formRef}
       action={formAction}
       onSubmit={(e) => {
         if (activeCount === 0) {
@@ -36,6 +44,7 @@ export function SendReceiptEmailForm({ eventCode, activeCount }: { eventCode: st
           `Send this email to ${activeCount} ${activeCount === 1 ? "attendee" : "attendees"}? This can't be undone.`
         );
         if (!ok) e.preventDefault();
+        submitKeepingValues(formAction)(e);
       }}
       className="flex flex-col gap-5 rounded-xl border border-ink/10 bg-white p-6 sm:p-8"
     >

@@ -4,9 +4,12 @@ import { Container } from "@/components/Container";
 import { SpeakerCards } from "@/components/SpeakerCards";
 import { JoinButton } from "@/components/JoinButton";
 import { auth } from "@/auth";
-import { getOpenWebinar, formatEventFee } from "@/lib/cms";
-import { hasJoinedEvent } from "@/lib/api";
+import { getOpenWebinar } from "@/lib/cms";
+import { getMyEventFee, hasJoinedEvent } from "@/lib/api";
+import { feeSummary, hasMemberRate } from "@/lib/eventFee";
+import { MemberFeeNote } from "@/components/MemberFeeNote";
 import { formatDate } from "@/lib/formatDate";
+import { hasEnded, timeLabel } from "@/lib/schedule";
 
 export default async function WebinarDetailPage({
   params,
@@ -17,6 +20,10 @@ export default async function WebinarDetailPage({
   const session = await auth();
   const webinar = await getOpenWebinar(id, session?.apiToken);
   if (!webinar) notFound();
+  const ended = hasEnded(webinar);
+  const fee = feeSummary(webinar.priceCents, webinar.memberPriceCents);
+  const viewerFee = session?.apiToken ? await getMyEventFee(session.apiToken, webinar.eventCode) : null;
+  const times = timeLabel(webinar, "long");
   const alreadyJoined = session?.apiToken ? await hasJoinedEvent(session.apiToken, webinar.eventCode) : false;
 
   return (
@@ -44,12 +51,15 @@ export default async function WebinarDetailPage({
             )}
             {webinar.date && (
               <p className="text-sm text-black">
-                {formatDate(webinar.date)} {webinar.time ? `· ${webinar.time}` : ""}
+                {formatDate(webinar.date)} {times ? `· ${times}` : ""}
               </p>
             )}
             <h1 className="mt-1 font-heading text-3xl font-medium text-heading">{webinar.title}</h1>
-            {formatEventFee(webinar.priceCents) && (
-              <p className="mt-1 text-sm font-semibold text-brand-dark">{formatEventFee(webinar.priceCents)}</p>
+            {fee && <p className="mt-1 text-sm font-semibold text-brand-dark">{fee}</p>}
+            {!ended && !alreadyJoined && hasMemberRate(webinar.priceCents, webinar.memberPriceCents) && (
+              <div className="mt-1">
+                <MemberFeeNote isMember={viewerFee?.isMember ?? null} returnTo={`/events/webinars/${webinar.id}`} />
+              </div>
             )}
 
             {webinar.description && (
@@ -71,16 +81,20 @@ export default async function WebinarDetailPage({
             )}
 
             <div className="mt-8">
+              {ended ? (
+                <p className="text-sm font-medium text-black">This webinar has already taken place.</p>
+              ) : (
               <JoinButton
                 eventCode={webinar.eventCode}
                 eventTitle={webinar.title}
                 eventDate={webinar.date}
-                priceCents={webinar.priceCents}
+                priceCents={viewerFee?.priceCents ?? webinar.priceCents}
                 isLoggedIn={Boolean(session?.apiToken)}
                 type="webinar"
                 alreadyJoined={alreadyJoined}
                 size="sm"
               />
+              )}
             </div>
           </div>
         </div>
