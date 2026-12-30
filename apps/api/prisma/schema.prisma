@@ -391,6 +391,9 @@ model Event {
   memberPriceCents  Int?
   featuredImageUrl String?
   speakers         Json?
+  // Extra pages that list it with a Register button — any of sangha,
+  // members-only. See lib/meetingPages.ts.
+  pages            Json?
   access           WebinarAccess @default(open)
   published        Boolean       @default(false)
   // Unique, admin-facing code generated on creation (see lib/eventCodes.ts)
@@ -426,6 +429,8 @@ model Webinar {
   speakerInfo       String?       @db.Text
   speakers          Json?
   featuredImageUrl  String?
+  // Extra pages that list it with a Register button — see Event.pages.
+  pages             Json?
   access            WebinarAccess @default(open)
   published         Boolean       @default(false)
   // Unique, admin-facing code generated on creation (see lib/eventCodes.ts)

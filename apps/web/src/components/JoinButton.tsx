@@ -44,6 +44,7 @@ export function JoinButton({
   type,
   alreadyJoined = false,
   size = "md",
+  label = "Register",
 }: {
   eventCode: string;
   eventTitle: string;
@@ -56,6 +57,7 @@ export function JoinButton({
   // The logged-in user already has a confirmed registration for this one.
   alreadyJoined?: boolean;
   size?: "sm" | "md";
+  label?: string;
 }) {
   const baseCents = priceCents ?? 0;
 
@@ -154,7 +156,7 @@ export function JoinButton({
   if (!isLoggedIn || isMember === false) {
     return (
       <Button href={`/events/join/${eventCode}`} variant="solid" size={size}>
-        Register
+        {label}
       </Button>
     );
   }
@@ -164,7 +166,7 @@ export function JoinButton({
   return (
     <div className="flex flex-col items-start gap-2">
       <Button type="button" variant="solid" size={size} onClick={handleJoinClick} disabled={pending}>
-        {pending ? "Registering…" : "Register"}
+        {pending ? "Registering…" : label}
       </Button>
       {error && !showCouponModal && <p className="max-w-sm text-sm text-red-600 break-words">{error}</p>}
 

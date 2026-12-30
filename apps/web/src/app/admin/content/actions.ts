@@ -72,6 +72,12 @@ async function buildPayload(type: ContentTypeKey, formData: FormData, token: str
       continue;
     }
 
+    if (field.type === "checkboxes") {
+      // Sent even when empty, so that unticking everything is saved.
+      payload[field.name] = formData.getAll(field.name);
+      continue;
+    }
+
     if (field.type === "checkbox") {
       payload[field.name] = formData.get(field.name) === "on";
       continue;

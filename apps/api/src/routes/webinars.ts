@@ -7,6 +7,7 @@ import { speakersSchema } from "../lib/speakers";
 import { createEventCode } from "../lib/eventCodes";
 import { scheduleProblem } from "../lib/schedule";
 import { feeProblem } from "../lib/eventPricing";
+import { meetingPagesSchema } from "../lib/meetingPages";
 
 // Webinars have a visibility rule the other content types don't: "open" ones
 // are public, "members_only" ones require any logged-in account (not just
@@ -29,6 +30,7 @@ const webinarSchema = z.object({
   speakerInfo: z.string().optional(),
   speakers: speakersSchema,
   featuredImageUrl: z.string().nullable().optional(),
+  pages: meetingPagesSchema,
   access: z.enum(["open", "members_only"]).optional(),
   published: z.boolean().optional(),
 });

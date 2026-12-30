@@ -42,6 +42,30 @@ export function ContentForm({
           );
         }
 
+        if (field.type === "checkboxes") {
+          const ticked = Array.isArray(currentValue) ? currentValue : [];
+          return (
+            <fieldset key={field.name} className="flex flex-col gap-2">
+              <legend className="text-sm font-medium text-black">{field.label}</legend>
+              {field.helpText && <p className="text-xs text-black/60">{field.helpText}</p>}
+              <div className="mt-1 grid gap-2 sm:grid-cols-2">
+                {field.options?.map((opt) => {
+                  const value = typeof opt === "string" ? opt : opt.value;
+                  return (
+                    <label
+                      key={value}
+                      className="flex items-center gap-2 rounded-lg border border-ink/10 bg-white px-3 py-2 text-sm text-black"
+                    >
+                      <input type="checkbox" name={field.name} value={value} defaultChecked={ticked.includes(value)} />
+                      {typeof opt === "string" ? opt : opt.label}
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+          );
+        }
+
         if (field.type === "file") {
           return (
             <ContentFileField

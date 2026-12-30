@@ -1,14 +1,7 @@
 import { Container } from "@/components/Container";
 import { EventBanner } from "@/components/EventBanner";
 import { Button } from "@/components/Button";
-
-const MEETING_DATES = [
-  { month: "Jan", day: "24", time: "3:00 PM ET" },
-  { month: "Feb", day: "28", time: "3:00 PM ET" },
-  { month: "Mar", day: "28", time: "3:00 PM ET" },
-  { month: "Apr", day: "25", time: "3:00 PM ET" },
-  { month: "May", day: "23", time: "3:00 PM ET" },
-];
+import { MeetingList } from "@/components/MeetingList";
 
 export default function MembersOnlyPage() {
   return (
@@ -46,28 +39,8 @@ export default function MembersOnlyPage() {
             <h3 className="mt-10 font-heading text-xl font-medium text-heading">
               Upcoming Meetings
             </h3>
-            <p className="mt-2 text-black">
-              This series of 5 monthly meetings will be held on the following Fridays. Dates and
-              times will change for Fall 2026.
-            </p>
-            <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              {MEETING_DATES.map((meeting) => (
-                <div
-                  key={meeting.month}
-                  className="flex items-center gap-4 rounded-lg border border-ink/10 px-4 py-3"
-                >
-                  <div className="flex h-14 w-14 flex-none flex-col items-center justify-center rounded-lg bg-forest text-white">
-                    <span className="text-[10px] font-semibold uppercase tracking-wide">
-                      {meeting.month}
-                    </span>
-                    <span className="text-xl font-bold leading-none">{meeting.day}</span>
-                  </div>
-                  <div>
-                    <p className="font-heading text-sm font-semibold text-heading">Friday</p>
-                    <p className="text-sm text-black">{meeting.time}</p>
-                  </div>
-                </div>
-              ))}
+            <div className="mt-5">
+              <MeetingList page="members-only" />
             </div>
 
             <p className="mt-4 text-black">

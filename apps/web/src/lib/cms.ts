@@ -20,6 +20,9 @@ export interface CmsEvent {
   memberPriceCents: number | null;
   featuredImageUrl?: string | null;
   speakers?: CmsSpeaker[] | null;
+  pages?: string[] | null;
+  // False only for drafts, which the API sends to signed-in admins.
+  published: boolean;
   access: "open" | "members_only";
 }
 
@@ -59,6 +62,8 @@ export interface CmsWebinar {
   speakerInfo: string | null;
   speakers?: CmsSpeaker[] | null;
   featuredImageUrl: string | null;
+  pages?: string[] | null;
+  published: boolean;
   access: "open" | "members_only";
 }
 

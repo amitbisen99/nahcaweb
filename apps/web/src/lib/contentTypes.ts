@@ -6,6 +6,7 @@ export type ContentTypeKey =
   | "partners";
 
 import { TIMEZONES } from "./schedule";
+import { MEETING_PAGES } from "./meetingPages";
 
 export interface SelectOption {
   value: string;
@@ -24,6 +25,7 @@ export interface FieldConfig {
     | "number"
     | "currency"
     | "checkbox"
+    | "checkboxes"
     | "select"
     | "file"
     | "speakers";
@@ -76,6 +78,13 @@ export const CONTENT_TYPES: Record<ContentTypeKey, ContentTypeConfig> = {
         helpText: "Recommended size: 600 × 300px.",
       },
       { name: "speakers", label: "Speakers", type: "speakers" },
+      {
+        name: "pages",
+        label: "Select webpage to show",
+        type: "checkboxes",
+        options: MEETING_PAGES.map(({ value, label }) => ({ value, label })),
+        helpText: "The event is also listed with a Register now button on every page you tick.",
+      },
       {
         name: "access",
         label: "Visibility",
@@ -133,6 +142,13 @@ export const CONTENT_TYPES: Record<ContentTypeKey, ContentTypeConfig> = {
         label: "Featured Image",
         type: "file",
         helpText: "Shown as a square card on the webinars list, and a 600 × 300px banner on the webinar's own page.",
+      },
+      {
+        name: "pages",
+        label: "Select webpage to show",
+        type: "checkboxes",
+        options: MEETING_PAGES.map(({ value, label }) => ({ value, label })),
+        helpText: "The webinar is also listed with a Register now button on every page you tick.",
       },
       {
         name: "access",

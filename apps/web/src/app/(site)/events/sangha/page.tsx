@@ -1,10 +1,9 @@
 import { Container } from "@/components/Container";
 import { EventBanner } from "@/components/EventBanner";
-import { Button } from "@/components/Button";
+import { MeetingList } from "@/components/MeetingList";
 
 const NEWSLETTER_SIGNUP_URL =
   "https://docs.google.com/forms/d/e/1FAIpQLSdr7m0ZSOW9jf2Ms5E7SLeY-9D66Hb-WKsMDhtbwwBkW7BuWw/viewform";
-const REGISTER_URL = "https://pro.software4nonprofits.com/secure/cause_pdetails/MjI0NDcw";
 const MEMBERSHIP_RENEWAL_URL = "https://www.hinduchaplains.com/membership.html";
 
 export default function SanghaPage() {
@@ -56,7 +55,7 @@ export default function SanghaPage() {
             </p>
 
             <div className="mt-6">
-              <Button href={REGISTER_URL}>Register Here</Button>
+              <MeetingList page="sangha" />
             </div>
 
             <h3 className="mt-10 font-heading text-xl font-medium text-heading">

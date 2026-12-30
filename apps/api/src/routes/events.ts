@@ -7,6 +7,7 @@ import { speakersSchema } from "../lib/speakers";
 import { createEventCode } from "../lib/eventCodes";
 import { scheduleProblem } from "../lib/schedule";
 import { feeProblem } from "../lib/eventPricing";
+import { meetingPagesSchema } from "../lib/meetingPages";
 
 // Events now have the same open/members_only visibility rule as Webinars, so
 // this uses the same bespoke-router pattern instead of the generic
@@ -25,6 +26,7 @@ const eventSchema = z.object({
   memberPriceCents: z.number().int().min(0).nullable().optional(),
   featuredImageUrl: z.string().nullable().optional(),
   speakers: speakersSchema,
+  pages: meetingPagesSchema,
   access: z.enum(["open", "members_only"]).optional(),
   published: z.boolean().optional(),
 });
